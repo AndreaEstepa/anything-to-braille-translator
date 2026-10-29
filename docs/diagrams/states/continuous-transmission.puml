@@ -4,7 +4,10 @@ skinparam defaultTextAlignment center
 skinparam linetype ortho
 top to bottom direction
 
-title Rail with Ballpoints States Diagram
+title
+<size:20><b>Rail with Ballpoints States Diagram</b></size>
+<size:14><color:#555555>Continuous Version</color></size>
+end title
 
 state "00010111" as s0 : 000
 state "00101110" as s1 : 001
