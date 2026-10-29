@@ -1,16 +1,16 @@
-@startuml classes
+@startuml
 
 skin rose
 
 title <i>Anything to Braille Translator</i>
 
-object "Actuator <<interface>>" as a
-object "Controller <<interface>>" as b
-object "Sensor <<interface>>" as c
+object "Actuator <<interface>>" as o1
+object "Controller <<interface>>" as o2
+object "Sensor <<interface>>" as o3
 
-object "ThingsBoard Input" as d
-object "ThingsBoard Output" as e
-object "Linux stdin" as f
-object "Linux stdout" as g
+object "ThingsBoard Input" as o4
+object "ThingsBoard Output" as o5
+object "Linux stdin" as o6
+object "Linux stdout" as o6
 
 @enduml
