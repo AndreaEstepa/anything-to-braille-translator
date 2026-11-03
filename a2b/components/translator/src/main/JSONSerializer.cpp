@@ -1,0 +1,4 @@
+class JSONSetrializer : public Serializer {
+
+    
+};
