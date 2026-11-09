@@ -1,1 +1,1 @@
-class Translator{};
+#include "Translator.hpp"

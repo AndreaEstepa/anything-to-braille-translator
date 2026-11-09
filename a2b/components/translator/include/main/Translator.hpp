@@ -1,0 +1,28 @@
+#ifndef A2B_TRANSLATOR_HPP
+#define A2B_TRANSLATOR_HPP
+
+#include <cstddef>
+#include <cstdint>
+#include "BrailleCell.hpp"
+
+namespace a2b {
+enum class TranslationStatus : std::uint8_t {Success, InvalidArgument, UnsupportedCharacter,OutputTooSmall};
+
+struct TranslationResult {
+    TranslationStatus status;
+    std::size_t codePointsConsumed;
+    std::size_t cellsWritten;
+    std::size_t errorOffset;
+};
+
+class Translator {
+public:
+    virtual ~Translator() = default;
+    virtual TranslationResult translate(
+        const char32_t* input,
+        std::size_t inputLength,
+        BrailleCell* output,
+        std::size_t outputCapacity) const = 0;
+};
+}
+#endif
