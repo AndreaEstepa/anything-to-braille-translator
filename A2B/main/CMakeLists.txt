@@ -3,5 +3,11 @@ idf_component_register(
     INCLUDE_DIRS "."
     REQUIRES wifi_sta
              nvs_flash
-             esp_log
+             acces_point
+
     )
+spiffs_create_partition_image(
+    storage
+    ../storage
+    FLASH_IN_PROJECT
+)
