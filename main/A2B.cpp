@@ -3,12 +3,20 @@
 #include "storage.hpp"
 #include "wifi_sta.hpp"
 #include "access_point.hpp"
+#include "ota_handler.hpp"
+
+#include "sdkconfig.h"
 
 static const char *TAG = "MAIN";
+
+static const char *FIRMWARE_URL =
+    "https://github.com/USUARIO/REPOSITORIO/"
+    "releases/download/v1.0.0/firmware.bin";
 
 extern "C" void app_main(void) {
     // 1. Inicializar NVS
     esp_err_t ret = nvs_flash_init();
+
     if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         ESP_ERROR_CHECK(nvs_flash_erase());
         ret = nvs_flash_init();
@@ -40,4 +48,6 @@ extern "C" void app_main(void) {
     } else {
         ESP_LOGI(TAG, "Modo STA activo y conectado a la red.");
     }
+
+    OtaHandler::update(FIRMWARE_URL);
 }

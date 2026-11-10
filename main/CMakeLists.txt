@@ -3,7 +3,7 @@ idf_component_register(
     INCLUDE_DIRS "."
     REQUIRES wifi_sta
              nvs_flash
-             acces_point
+             access_point
 	     ota_handler
     )
 spiffs_create_partition_image(
