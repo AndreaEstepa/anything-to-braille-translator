@@ -25,14 +25,11 @@ SerializeResult JSONSerializer::serialize(
     std::size_t cellCount,
     char* output,
     std::size_t outputCapacity) const {
-    if ((cellCount != 0 && cells == nullptr) ||
-        (outputCapacity != 0 && output == nullptr))
+    if ((cellCount != 0 && cells == nullptr) ||(outputCapacity != 0 && output == nullptr))
         return {SerializeStatus::InvalidArgument, 0, 0};
-
     std::size_t requiredCapacity = 3;
     for (std::size_t index = 0; index < cellCount; ++index) {
-        const std::size_t addition =
-            decimalLength(cells[index].pattern()) + (index == 0 ? 0 : 1);
+        const std::size_t addition =decimalLength(cells[index].pattern()) + (index == 0 ? 0 : 1);
         if (requiredCapacity > static_cast<std::size_t>(-1) - addition)
             return {SerializeStatus::SizeOverflow, 0, 0};
         requiredCapacity += addition;
@@ -50,7 +47,6 @@ SerializeResult JSONSerializer::serialize(
     }
     output[outputOffset++] = ']';
     output[outputOffset] = '\0';
-
     return {SerializeStatus::Success, outputOffset, requiredCapacity};
 }
 }

@@ -7,12 +7,7 @@
 
 namespace a2b {
 
-enum class SerializeStatus : std::uint8_t {
-    Success,
-    InvalidArgument,
-    OutputTooSmall,
-    SizeOverflow
-};
+enum class SerializeStatus : std::uint8_t {Success, InvalidArgument, OutputTooSmall,SizeOverflow};
 
 struct SerializeResult {
     SerializeStatus status;
