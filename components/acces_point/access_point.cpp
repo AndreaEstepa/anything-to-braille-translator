@@ -29,7 +29,7 @@ void AccessPoint::start()
      * /spiffs/index.html
      * /spiffs/wifi.conf
      */
-    Storage::init();
+    //Storage::init();
 
 
     /*

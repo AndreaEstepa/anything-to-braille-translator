@@ -1,4 +1,4 @@
-menu "Reto 3 Configuration"
+menu "anything-to-braile-translator"
 
     config ESP_MAXIMUM_RETRY
         int "Maximum WiFi retry"
