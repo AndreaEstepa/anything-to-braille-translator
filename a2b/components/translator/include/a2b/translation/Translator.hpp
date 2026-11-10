@@ -1,9 +1,9 @@
-#ifndef A2B_TRANSLATOR_HPP
-#define A2B_TRANSLATOR_HPP
+#ifndef A2B_TRANSLATION_TRANSLATOR_HPP
+#define A2B_TRANSLATION_TRANSLATOR_HPP
 
 #include <cstddef>
 #include <cstdint>
-#include "BrailleCell.hpp"
+#include "a2b/core/BrailleCell.hpp"
 
 namespace a2b {
 enum class TranslationStatus : std::uint8_t {Success, InvalidArgument, UnsupportedCharacter,OutputTooSmall};

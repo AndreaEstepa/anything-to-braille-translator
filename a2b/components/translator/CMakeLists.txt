@@ -1,3 +1,7 @@
-idf_component_register(SRCS "src/main/UTF8.cpp" "src/main/Translator.cpp" "src/main/JSONSerializer.cpp"
-    INCLUDE_DIRS "include/main"
+idf_component_register(
+    SRCS
+        "src/encoding/UTF8.cpp"
+        "src/translation/Translator.cpp"
+        "src/serialization/JSONSerializer.cpp"
+    INCLUDE_DIRS "include"
 )

@@ -1,4 +1,4 @@
-#include "JSONSerializer.hpp"
+#include "a2b/serialization/JSONSerializer.hpp"
 
 namespace a2b {
 namespace {

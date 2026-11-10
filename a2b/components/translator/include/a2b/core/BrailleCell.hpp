@@ -1,5 +1,5 @@
-#ifndef A2B_BRAILLE_CELL_HPP
-#define A2B_BRAILLE_CELL_HPP
+#ifndef A2B_CORE_BRAILLE_CELL_HPP
+#define A2B_CORE_BRAILLE_CELL_HPP
 
 #include <cstdint>
 namespace a2b {

@@ -1,7 +1,7 @@
-#ifndef A2B_JSON_SERIALIZER_HPP
-#define A2B_JSON_SERIALIZER_HPP
+#ifndef A2B_SERIALIZATION_JSON_SERIALIZER_HPP
+#define A2B_SERIALIZATION_JSON_SERIALIZER_HPP
 
-#include "Serializer.hpp"
+#include "a2b/serialization/Serializer.hpp"
 
 namespace a2b {
 

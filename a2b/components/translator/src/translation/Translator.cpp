@@ -1,0 +1,1 @@
+#include "a2b/translation/Translator.hpp"

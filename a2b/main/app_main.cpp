@@ -1,9 +1,9 @@
 #include <cstddef>
 #include <cstdint>
 #include "esp_log.h"
-#include "BasicBrailleTranslator.hpp"
-#include "JSONSerializer.hpp"
-#include "UTF8.hpp"
+#include "a2b/translation/BasicBrailleTranslator.hpp"
+#include "a2b/serialization/JSONSerializer.hpp"
+#include "a2b/encoding/UTF8.hpp"
 
 namespace {
 constexpr char kLogTag[] = "a2b";

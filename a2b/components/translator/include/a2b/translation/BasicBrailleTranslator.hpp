@@ -1,7 +1,7 @@
-#ifndef A2B_BASIC_BRAILLE_TRANSLATOR_HPP
-#define A2B_BASIC_BRAILLE_TRANSLATOR_HPP
+#ifndef A2B_TRANSLATION_BASIC_BRAILLE_TRANSLATOR_HPP
+#define A2B_TRANSLATION_BASIC_BRAILLE_TRANSLATOR_HPP
 
-#include "Translator.hpp"
+#include "a2b/translation/Translator.hpp"
 
 namespace a2b {
 

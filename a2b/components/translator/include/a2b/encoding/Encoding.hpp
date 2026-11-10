@@ -1,5 +1,5 @@
-#ifndef A2B_ENCODING_HPP
-#define A2B_ENCODING_HPP
+#ifndef A2B_ENCODING_ENCODING_HPP
+#define A2B_ENCODING_ENCODING_HPP
 
 #include <cstddef>
 #include <cstdint>

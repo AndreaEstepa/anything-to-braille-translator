@@ -1,9 +1,9 @@
-#ifndef A2B_SERIALIZER_HPP
-#define A2B_SERIALIZER_HPP
+#ifndef A2B_SERIALIZATION_SERIALIZER_HPP
+#define A2B_SERIALIZATION_SERIALIZER_HPP
 
 #include <cstddef>
 #include <cstdint>
-#include "BrailleCell.hpp"
+#include "a2b/core/BrailleCell.hpp"
 
 namespace a2b {
 
