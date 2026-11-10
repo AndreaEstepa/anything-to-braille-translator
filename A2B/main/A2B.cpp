@@ -40,4 +40,9 @@ extern "C" void app_main(void) {
     } else {
         ESP_LOGI(TAG, "Modo STA activo y conectado a la red.");
     }
+
+    // 6. Si llegamos a este punto hay credenciales y access point ha reiniciado el esp32
+    //    Aqui ya estamos conectados a wifi en este punto.
+
+    
 }

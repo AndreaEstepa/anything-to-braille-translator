@@ -21,16 +21,6 @@ static const int AP_MAX_CONNECTIONS = 4;
 
 void AccessPoint::start()
 {
-    /*
-     * Montamos SPIFFS.
-     *
-     * Se utiliza para:
-     *
-     * /spiffs/index.html
-     * /spiffs/wifi.conf
-     */
-    Storage::init();
-
 
     /*
      * Obtener MAC del ESP32.
