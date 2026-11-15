@@ -10,17 +10,19 @@ the output unchanged.
 
 - `a2b/` is the ESP-IDF project; run `idf.py` from this directory.
 - `a2b/components/translator/` contains the text-to-Braille translator.
-- `a2b/components/access_point/` contains the Wi-Fi access-point and web-portal
-  component.
+- `a2b/components/wifi_sta/` and `a2b/components/access_point/` contain the
+  Wi-Fi station and access-point/web-portal components.
+- `a2b/components/ota_handler/` contains the OTA update component. OTA is not
+  started automatically because the repository does not yet have a real
+  firmware URL configured.
 - `a2b/storage/` contains the web portal's `index.html` asset.
-- `docs/` contains project documentation. The former root-level `main/`
-  configuration is retained under `docs/legacy/main/` and is not part of the
-  active firmware build.
+- `a2b/partitions.csv` defines the OTA and SPIFFS partitions.
+- `docs/` contains project documentation and archived legacy files.
 
-The current `app_main.cpp` runs the translator through the serial console. The
-access-point component and its SPIFFS asset are kept separate; the active
-firmware does not yet start the access point or package the asset into a SPIFFS
-partition.
+The firmware loads Wi-Fi credentials from SPIFFS, connects in station mode
+when credentials are available, and starts the access point and web portal
+otherwise. It also runs the translator through the serial console. The SPIFFS
+image is built into the firmware project.
 
 ## Component layout
 
