@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>ESP32 - Reto 3</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #171717;
+            color: white;
+            text-align: center;
+        }
+
+        .box {
+            max-width: 450px;
+            margin: 50px auto;
+            padding: 25px;
+            background: #262626;
+            border-radius: 15px;
+        }
+
+        select,
+        input,
+        button {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 12px;
+            padding: 12px;
+        }
+
+        button {
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="box">
+
+    <h1>Configuracion WiFi ESP32</h1>
+
+    <p>Selecciona una red WiFi</p>
+
+    <form
+        action="/connect"
+        method="POST">
+
+        <select
+            id="ssid"
+            name="ssid">
+
+            <option>
+                Buscando redes...
+            </option>
+
+        </select>
+
+        <input
+            type="password"
+            name="password"
+            placeholder="Contrasena">
+
+        <button type="submit">
+            Conectar
+        </button>
+
+    </form>
+
+</div>
+
+<script>
+
+async function scanWifi()
+{
+    const response =
+        await fetch("/scan");
+
+    const text =
+        await response.text();
+
+    const networks =
+        text
+            .split("\n")
+            .filter(
+                network =>
+                    network.length > 0
+            );
+
+    const select =
+        document.getElementById(
+            "ssid"
+        );
+
+    select.innerHTML = "";
+
+    networks.forEach(
+        ssid =>
+        {
+            const option =
+                document.createElement(
+                    "option"
+                );
+
+            option.value =
+                ssid;
+
+            option.textContent =
+                ssid;
+
+            select.appendChild(
+                option
+            );
+        }
+    );
+}
+
+scanWifi();
+
+</script>
+
+</body>
+
+</html>

@@ -1,0 +1,33 @@
+menu "anything-to-braile-translator"
+
+    config ESP_MAXIMUM_RETRY
+        int "Maximum WiFi retry"
+        range 1 20
+        default 5
+        help
+            Numero maximo de intentos para conectarse como Station
+            antes de pasar al modo Access Point.
+
+    config ESP_WIFI_CHANNEL
+        int "WiFi Access Point channel"
+        range 1 13
+        default 1
+        help
+            Canal utilizado por el ESP32 cuando funciona como Access Point.
+
+    config ESP_MAX_STA_CONN
+        int "Maximum STA connections"
+        range 1 10
+        default 4
+        help
+            Numero maximo de clientes que pueden conectarse
+            al Access Point del ESP32.
+
+    config SENSOR_SAMPLE_PERIOD_MS
+        int "LDR sample period (ms)"
+        range 50 5000
+        default 250
+        help
+            Periodo entre lecturas del sensor LDR.
+
+endmenu
