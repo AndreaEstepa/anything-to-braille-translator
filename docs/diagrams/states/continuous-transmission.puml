@@ -1,0 +1,51 @@
+@startuml
+
+skinparam defaultTextAlignment center
+skinparam linetype ortho
+top to bottom direction
+
+title
+<size:20><b>Rail with Ballpoints States Diagram</b></size>
+<size:14><color:#555555>Continuous Version</color></size>
+end title
+
+state "00010111" as s0 : 000
+state "00101110" as s1 : 001
+state "01011100" as s2 : 010
+state "10111000" as s3 : 101
+state "01110001" as s4 : 011
+state "11100010" as s5 : 111
+state "11000101" as s6 : 110
+state "10001011" as s7 : 100
+
+[*] --> s0
+
+s0 -right-> s1 : SLL
+s1 -right-> s2 : SLL
+s2 -down->  s3 : SLL
+s3 -down->  s4 : SLL
+s4 -left->  s5 : SLL
+s5 -left->  s6 : SLL
+s6 -up->    s7 : SLL
+s7 -up->    s0 : SLL
+
+s0 <-left-  s1 : SRL
+s1 <-left-  s2 : SRL
+s2 <-up-    s3 : SRL
+s3 <-up-    s4 : SRL
+s4 <-right- s5 : SRL
+s5 <-right- s6 : SRL
+s6 <-down-  s7 : SRL
+s7 <-down-  s0 : SRL
+
+legend right
+    |= Value |= Meaning |
+    | 0 | Empty |
+    | 1 | Ballpoint |
+
+    |= Instruction |= Meaning |
+    | SLL | Shift Left Logic |
+    | SRL | Shift Right Logic |
+endlegend
+
+@enduml
