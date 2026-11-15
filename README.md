@@ -6,6 +6,22 @@ output buffer; its capacity includes space for the terminating null character.
 If the buffer is too small, the result reports the required capacity and leaves
 the output unchanged.
 
+## Repository structure
+
+- `a2b/` is the ESP-IDF project; run `idf.py` from this directory.
+- `a2b/components/translator/` contains the text-to-Braille translator.
+- `a2b/components/access_point/` contains the Wi-Fi access-point and web-portal
+  component.
+- `a2b/storage/` contains the web portal's `index.html` asset.
+- `docs/` contains project documentation. The former root-level `main/`
+  configuration is retained under `docs/legacy/main/` and is not part of the
+  active firmware build.
+
+The current `app_main.cpp` runs the translator through the serial console. The
+access-point component and its SPIFFS asset are kept separate; the active
+firmware does not yet start the access point or package the asset into a SPIFFS
+partition.
+
 ## Component layout
 
 The ESP-IDF `translator` component keeps public headers grouped by responsibility
