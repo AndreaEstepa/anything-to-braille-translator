@@ -10,12 +10,13 @@
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_wifi.h"
+#include "sdkconfig.h"
 
 
 static const char *TAG = "ACCESS_POINT";
 
-static const int AP_CHANNEL = 1;
-static const int AP_MAX_CONNECTIONS = 4;
+static constexpr int AP_CHANNEL = CONFIG_ESP_WIFI_CHANNEL;
+static constexpr int AP_MAX_CONNECTIONS = CONFIG_ESP_MAX_STA_CONN;
 
 
 void AccessPoint::start()

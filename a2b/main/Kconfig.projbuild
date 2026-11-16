@@ -1,4 +1,4 @@
-menu "anything-to-braile-translator"
+menu "Anything to Braille"
 
     config ESP_MAXIMUM_RETRY
         int "Maximum WiFi retry"

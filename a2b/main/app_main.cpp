@@ -10,6 +10,7 @@
 #include "esp_err.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
+#include "sdkconfig.h"
 #include "access_point.hpp"
 #include "storage.hpp"
 #include "wifi_sta.hpp"
@@ -95,7 +96,7 @@ extern "C" void app_main(void) {
     ESP_ERROR_CHECK(ret);
 
     // 2. Inicializar subsistema WiFi
-    WifiSta wifiSta(3);
+    WifiSta wifiSta(CONFIG_ESP_MAXIMUM_RETRY);
     wifiSta.init();
 
     // 3. Montar SPIFFS y leer credenciales
