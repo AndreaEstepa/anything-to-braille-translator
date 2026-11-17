@@ -4,8 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include "a2b/encoding/Encoding.hpp"
-#include "a2b/translation/Translator.hpp"
+#include "encoding/Encoding.hpp"
+#include "translation/Translator.hpp"
 
 namespace a2b {
 enum class PipelineStage : std::uint8_t {Complete, Decode, Translate};
@@ -30,7 +30,8 @@ public:
         char32_t* codePoints,
         std::size_t codePointCapacity,
         BrailleCell* cells,
-        std::size_t cellCapacity) const;
+        std::size_t cellCapacity,
+        std::size_t* cellSources = nullptr) const;
 
 private:
     const Encoding& encoding_;

@@ -1,7 +1,7 @@
 #ifndef A2B_TRANSLATION_BASIC_BRAILLE_TRANSLATOR_HPP
 #define A2B_TRANSLATION_BASIC_BRAILLE_TRANSLATOR_HPP
 
-#include "a2b/translation/Translator.hpp"
+#include "translation/Translator.hpp"
 
 namespace a2b {
 
@@ -11,7 +11,8 @@ public:
         const char32_t* input,
         std::size_t inputLength,
         BrailleCell* output,
-        std::size_t outputCapacity) const override;
+        std::size_t outputCapacity,
+        std::size_t* sourceIndices) const override;
 };
 }
 #endif

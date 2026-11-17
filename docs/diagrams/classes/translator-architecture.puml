@@ -38,11 +38,11 @@ package "a2b::core" {
 
 package "a2b::translation" {
     interface Translator {
-        +translate(input, inputLength, output, outputCapacity) : TranslationResult
+        +translate(input, inputLength, output, outputCapacity, sourceIndices) : TranslationResult
     }
 
     class BasicBrailleTranslator {
-        +translate(input, inputLength, output, outputCapacity) : TranslationResult
+        +translate(input, inputLength, output, outputCapacity, sourceIndices) : TranslationResult
     }
 
     class TranslationResult {
@@ -93,6 +93,15 @@ package "a2b::hardware" {
         InvalidArgument
         HardwareError
     }
+
+    class GpioLedDisplay <<braille_display>> {
+        +init() : DisplayStatus
+        +render(cells, cellCount) : DisplayStatus
+    }
+}
+
+class BraillePresenter <<main>> {
+    +present(codePoints, cells, cellSources, cellCount)
 }
 
 class "app_main()" as AppMain <<ESP-IDF entry point>>
@@ -117,16 +126,13 @@ AppMain ..> UTF8 : decodes UTF-8
 AppMain ..> BasicBrailleTranslator : translates
 AppMain ..> JSONSerializer : serializes to JSON
 AppMain ..> "ESP-IDF log" : outputs result
+DisplayActuator <|.. GpioLedDisplay
+AppMain ..> BraillePresenter : shows cells
+BraillePresenter ..> DisplayActuator : renders one cell every 2 s
 
-
-note right of BasicBrailleTranslator
-  Header is declared and used by app_main().
-  translate() implementation is pending.
-end note
-
-note bottom of DisplayActuator
-  Interface only; not connected
-  to the current text-to-JSON demo.
+note bottom of GpioLedDisplay
+  6 LEDs, one GPIO per dot
+  (pins configured with Kconfig).
 end note
 
 @enduml

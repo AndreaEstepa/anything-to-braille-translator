@@ -2,7 +2,7 @@ dependencies:
   idf:
     source:
       type: idf
-    version: 5.5.5
+    version: 5.5.0
 direct_dependencies:
 - idf
 manifest_hash: 5b8b2ee580d190f2dd90dc9a369364b87f82f30fc3413eb771f9c9bc57e54c2b

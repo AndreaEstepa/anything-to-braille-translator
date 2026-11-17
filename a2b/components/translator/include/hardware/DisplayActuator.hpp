@@ -3,7 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#include "a2b/core/BrailleCell.hpp"
+#include "core/BrailleCell.hpp"
 
 namespace a2b {
 

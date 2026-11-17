@@ -1,6 +1,7 @@
 #include "access_point.hpp"
 
 #include "webportal.hpp"
+#include "captive_dns.hpp"
 
 #include <stdio.h>
 #include <stdint.h>
@@ -9,6 +10,7 @@
 #include "esp_err.h"
 #include "esp_log.h"
 #include "esp_mac.h"
+#include "esp_netif.h"
 #include "esp_wifi.h"
 #include "sdkconfig.h"
 
@@ -17,6 +19,35 @@ static const char *TAG = "ACCESS_POINT";
 
 static constexpr int AP_CHANNEL = CONFIG_ESP_WIFI_CHANNEL;
 static constexpr int AP_MAX_CONNECTIONS = CONFIG_ESP_MAX_STA_CONN;
+
+
+/*
+ * Portal cautivo: el DHCP anuncia la URL del portal (opcion 114) y el DNS
+ * responde con la IP del AP a cualquier dominio, asi el movil abre la
+ * pagina de configuracion automaticamente.
+ */
+static void startCaptivePortal()
+{
+    esp_netif_t *apNetif = esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
+    esp_netif_ip_info_t ipInfo = {};
+
+    if (apNetif == NULL || esp_netif_get_ip_info(apNetif, &ipInfo) != ESP_OK) {
+        ESP_LOGW(TAG, "No se pudo obtener la IP del AP; portal cautivo desactivado");
+        return;
+    }
+
+    // El servidor DHCP guarda el puntero: debe vivir siempre.
+    static char portalUri[32];
+    snprintf(portalUri, sizeof(portalUri), "http://" IPSTR, IP2STR(&ipInfo.ip));
+
+    esp_netif_dhcps_stop(apNetif);
+    esp_netif_dhcps_option(apNetif, ESP_NETIF_OP_SET, ESP_NETIF_CAPTIVEPORTAL_URI, portalUri, strlen(portalUri));
+    esp_netif_dhcps_start(apNetif);
+
+    if (!CaptiveDns::start(ipInfo.ip.addr)) {
+        ESP_LOGW(TAG, "No se pudo iniciar el DNS del portal cautivo");
+    }
+}
 
 
 void AccessPoint::start()
@@ -61,6 +92,14 @@ void AccessPoint::start()
      * ignoramos el error.
      */
     esp_wifi_stop();
+
+
+    /*
+     * Interfaz de red del AP (DHCP server, IP 192.168.4.1).
+     */
+    if (esp_netif_get_handle_from_ifkey("WIFI_AP_DEF") == NULL) {
+        esp_netif_create_default_wifi_ap();
+    }
 
 
     /*
@@ -163,6 +202,15 @@ void AccessPoint::start()
         TAG,
         "http://192.168.4.1"
     );
+
+    ESP_LOGW(
+        TAG,
+        "Conectate a la red WiFi \"%s\" y abre http://192.168.4.1",
+        apSsid
+    );
+
+
+    startCaptivePortal();
 
 
     /*
