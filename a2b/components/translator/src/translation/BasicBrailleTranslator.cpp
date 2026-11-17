@@ -1,5 +1,5 @@
 #include "a2b/translation/BasicBrailleTranslator.hpp"
-#include "BasicBraillePatterns.hpp"
+#include "a2b/translation/BasicBraillePatterns.hpp"
 
 namespace a2b {
 namespace {

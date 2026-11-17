@@ -2,10 +2,7 @@
 
 namespace a2b {
 
-TextToBraillePipeline::TextToBraillePipeline(
-    const Encoding& encoding,
-    const Translator& translator)
-    : encoding_(encoding), translator_(translator) {}
+TextToBraillePipeline::TextToBraillePipeline(const Encoding& encoding, const Translator& translator): encoding_(encoding), translator_(translator) {}
 
 PipelineResult TextToBraillePipeline::convert(
     const std::uint8_t* input,
@@ -16,15 +13,13 @@ PipelineResult TextToBraillePipeline::convert(
     std::size_t cellCapacity) const {
     PipelineResult result{PipelineStage::Decode, std::nullopt, std::nullopt};
 
-    const DecodeResult decode = encoding_.decode(
-        input, inputLength, codePoints, codePointCapacity);
+    const DecodeResult decode = encoding_.decode(input, inputLength, codePoints, codePointCapacity);
     result.decodeResult = decode;
     if (decode.status != DecodeStatus::Success)
         return result;
 
     result.stage = PipelineStage::Translate;
-    const TranslationResult translation = translator_.translate(
-        codePoints, decode.codePointsWritten, cells, cellCapacity);
+    const TranslationResult translation = translator_.translate(codePoints, decode.codePointsWritten, cells, cellCapacity);
     result.translationResult = translation;
     if (translation.status != TranslationStatus::Success)
         return result;
