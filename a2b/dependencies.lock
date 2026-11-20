@@ -3,8 +3,17 @@ dependencies:
     source:
       type: idf
     version: 5.5.0
+  nopnop2002/ssd1306:
+    component_hash: 497738392d6444d28ec2e14ef2fb323c42048aef46d8bcacf75af4c0e4d36179
+    dependencies: []
+    source:
+      git: https://github.com/nopnop2002/esp-idf-ssd1306.git
+      path: components/ssd1306/
+      type: git
+    version: 4b655f2aeafa9a86250a5b99317700699c822375
 direct_dependencies:
 - idf
-manifest_hash: 5b8b2ee580d190f2dd90dc9a369364b87f82f30fc3413eb771f9c9bc57e54c2b
+- nopnop2002/ssd1306
+manifest_hash: 06d848a6ec89b3c5f01fae241ab1761de16357595ab7aa1b1470b0fa71fc8e67
 target: esp32
 version: 2.0.0

@@ -1,6 +1,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <iterator>
 #include "esp_err.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
@@ -10,11 +11,14 @@
 #include "wifi_sta.hpp"
 #include "encoding/UTF8.hpp"
 #include "GpioLedDisplay.hpp"
+#include "OledDisplay.hpp"
 #include "pipeline/TextToBraillePipeline.hpp"
 #include "serialization/JSONSerializer.hpp"
 #include "translation/BasicBrailleTranslator.hpp"
 #include "BraillePresenter.hpp"
 #include "ConsoleLineReader.hpp"
+#include "ConsoleView.hpp"
+#include "LedView.hpp"
 
 namespace {
 constexpr char kLogTag[] = "a2b";
@@ -54,6 +58,44 @@ bool startNetwork() {
         ESP_LOGI(kLogTag, "Modo STA activo y conectado a la red.");
     }
     return isConnected;
+}
+
+// Each display is optional: if one fails to start, the others keep working.
+a2b::GpioLedDisplay& initLeds() {
+    static a2b::GpioLedDisplay leds({
+        static_cast<gpio_num_t>(CONFIG_A2B_LED_DOT1_GPIO),
+        static_cast<gpio_num_t>(CONFIG_A2B_LED_DOT2_GPIO),
+        static_cast<gpio_num_t>(CONFIG_A2B_LED_DOT3_GPIO),
+        static_cast<gpio_num_t>(CONFIG_A2B_LED_DOT4_GPIO),
+        static_cast<gpio_num_t>(CONFIG_A2B_LED_DOT5_GPIO),
+        static_cast<gpio_num_t>(CONFIG_A2B_LED_DOT6_GPIO),
+    });
+    if (leds.init() != a2b::DisplayStatus::Success)
+        ESP_LOGE(kLogTag, "LED display initialization failed; continuing without the LEDs");
+    return leds;
+}
+
+// Pins and panel size come from menuconfig: SSD1306 Configuration.
+a2b::OledDisplay& initOled() {
+    static a2b::OledDisplay oled({
+        .sdaGpio = CONFIG_SDA_GPIO,
+        .sclGpio = CONFIG_SCL_GPIO,
+        .resetGpio = CONFIG_RESET_GPIO,
+        .width = 128,
+#if CONFIG_SSD1306_128x32
+        .height = 32,
+#else
+        .height = 64,
+#endif
+#if CONFIG_FLIP
+        .flip = true,
+#else
+        .flip = false,
+#endif
+    });
+    if (!oled.init())
+        ESP_LOGE(kLogTag, "OLED initialization failed; continuing without the screen");
+    return oled;
 }
 
 void logPipelineError(const a2b::PipelineResult& result) {
@@ -111,22 +153,15 @@ extern "C" void app_main(void) {
     if (!console.init())
         return;
 
-    static a2b::GpioLedDisplay leds({
-        static_cast<gpio_num_t>(CONFIG_A2B_LED_DOT1_GPIO),
-        static_cast<gpio_num_t>(CONFIG_A2B_LED_DOT2_GPIO),
-        static_cast<gpio_num_t>(CONFIG_A2B_LED_DOT3_GPIO),
-        static_cast<gpio_num_t>(CONFIG_A2B_LED_DOT4_GPIO),
-        static_cast<gpio_num_t>(CONFIG_A2B_LED_DOT5_GPIO),
-        static_cast<gpio_num_t>(CONFIG_A2B_LED_DOT6_GPIO),
-    });
-    if (leds.init() != a2b::DisplayStatus::Success)
-        ESP_LOGE(kLogTag, "LED display initialization failed; showing cells on the console only");
+    static ConsoleView consoleView;
+    static LedView ledView(initLeds());
+    static a2b::CharacterView* const views[] = {&consoleView, &initOled(), &ledView};
 
     static const a2b::UTF8 decoder{};
     static const a2b::BasicBrailleTranslator translator{};
     static const a2b::JSONSerializer serializer{};
     static const a2b::TextToBraillePipeline pipeline(decoder, translator);
-    static BraillePresenter presenter(leds, CONFIG_A2B_CELL_INTERVAL_MS);
+    static BraillePresenter presenter(views, std::size(views), CONFIG_A2B_CELL_INTERVAL_MS);
     static char input[kMaxInputBytes + 1];
 
     while (true) {
