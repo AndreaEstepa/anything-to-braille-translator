@@ -14,34 +14,24 @@ bool findPunctuationPattern(char32_t codePoint, std::uint8_t& pattern) {
     return false;
 }
 
-bool findSpanishLetterPattern(
-    char32_t codePoint,
-    std::uint8_t& pattern,
-    bool& uppercase) {
+bool findSpanishLetterPattern(char32_t codePoint, std::uint8_t& pattern, bool& uppercase) {
     for (const auto& entry : detail::kSpanishLetterPatterns) {
         if (codePoint == entry.lowercase) {
             pattern = entry.pattern;
             uppercase = false;
             return true;
         }
-
         if (codePoint == entry.uppercase) {
             pattern = entry.pattern;
             uppercase = true;
             return true;
         }
     }
-
     return false;
 }
+}
 
-} // namespace
-
-TranslationResult BasicBrailleTranslator::translate(
-    const char32_t* input,
-    std::size_t inputLength,
-    BrailleCell* output,
-    std::size_t outputCapacity) const {
+TranslationResult BasicBrailleTranslator::translate(const char32_t* input, std::size_t inputLength, BrailleCell* output, std::size_t outputCapacity) const {
     if ((inputLength != 0 && input == nullptr) || (outputCapacity != 0 && output == nullptr))
         return {TranslationStatus::InvalidArgument, 0, 0, 0};
 
@@ -54,7 +44,6 @@ TranslationResult BasicBrailleTranslator::translate(
         std::size_t cellCount = 0;
         std::uint8_t spanishLetterPattern = 0;
         bool uppercaseSpanishLetter = false;
-
         if (codePoint >= U'a' && codePoint <= U'z') {
             inNumber = false;
             cells[0] = detail::kLetterPatterns[codePoint - U'a'];
@@ -85,12 +74,8 @@ TranslationResult BasicBrailleTranslator::translate(
             inNumber = false;
             cells[0] = 0;
             cellCount = 1;
-        } else if (findSpanishLetterPattern(
-                       codePoint,
-                       spanishLetterPattern,
-                       uppercaseSpanishLetter)) {
+        } else if (findSpanishLetterPattern(codePoint,spanishLetterPattern,uppercaseSpanishLetter)) {
             inNumber = false;
-
             if (uppercaseSpanishLetter) {
                 cells[0] = detail::kCapitalIndicator;
                 cells[1] = spanishLetterPattern;
@@ -116,8 +101,6 @@ TranslationResult BasicBrailleTranslator::translate(
         for (std::size_t i = 0; i < cellCount; ++i)
             output[outputOffset++] = BrailleCell(cells[i]);
     }
-
     return {TranslationStatus::Success, inputLength, outputOffset, inputLength};
 }
-
-} // namespace a2b
+}
