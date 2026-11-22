@@ -14,6 +14,27 @@ bool findPunctuationPattern(char32_t codePoint, std::uint8_t& pattern) {
     return false;
 }
 
+bool findSpanishLetterPattern(
+    char32_t codePoint,
+    std::uint8_t& pattern,
+    bool& uppercase) {
+    for (const auto& entry : detail::kSpanishLetterPatterns) {
+        if (codePoint == entry.lowercase) {
+            pattern = entry.pattern;
+            uppercase = false;
+            return true;
+        }
+
+        if (codePoint == entry.uppercase) {
+            pattern = entry.pattern;
+            uppercase = true;
+            return true;
+        }
+    }
+
+    return false;
+}
+
 } // namespace
 
 TranslationResult BasicBrailleTranslator::translate(
@@ -31,6 +52,8 @@ TranslationResult BasicBrailleTranslator::translate(
         const char32_t codePoint = input[inputOffset];
         std::uint8_t cells[2] = {0, 0};
         std::size_t cellCount = 0;
+        std::uint8_t spanishLetterPattern = 0;
+        bool uppercaseSpanishLetter = false;
 
         if (codePoint >= U'a' && codePoint <= U'z') {
             inNumber = false;
@@ -50,6 +73,30 @@ TranslationResult BasicBrailleTranslator::translate(
                 inNumber = true;
             } else {
                 cells[0] = digitPattern;
+                cellCount = 1;
+            }
+        } else if (
+            codePoint == U'\n' &&
+            inputOffset > 0 &&
+            input[inputOffset - 1] == U'\r') {
+            inNumber = false;
+            continue;
+        } else if (codePoint == U'\r' || codePoint == U'\n') {
+            inNumber = false;
+            cells[0] = 0;
+            cellCount = 1;
+        } else if (findSpanishLetterPattern(
+                       codePoint,
+                       spanishLetterPattern,
+                       uppercaseSpanishLetter)) {
+            inNumber = false;
+
+            if (uppercaseSpanishLetter) {
+                cells[0] = detail::kCapitalIndicator;
+                cells[1] = spanishLetterPattern;
+                cellCount = 2;
+            } else {
+                cells[0] = spanishLetterPattern;
                 cellCount = 1;
             }
         } else if (codePoint >= U'\u2800' && codePoint <= U'\u28FF') {
