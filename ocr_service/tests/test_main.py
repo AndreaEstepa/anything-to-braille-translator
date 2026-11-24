@@ -4,8 +4,29 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-import main
+import main 
 
+from pathlib import Path
+from unittest.mock import patch
+
+
+def test_real_image_prints_text(capsys):
+    image_path = Path(r"C:\Users\Cyber\Downloads\1000136709.png")
+    image_bytes = image_path.read_bytes()
+
+    with (
+        patch.object(main, "MAX_IMAGE_BYTES", 20 * 1024 * 1024),
+        patch.object(main, "MAX_IMAGE_PIXELS", 25_000_000),
+        TestClient(main.app) as client,
+    ):
+        response = client.post(
+            "/ocr",
+            files={"file": (image_path.name, image_bytes, "image/png")},
+        )
+
+    assert response.status_code == 200
+    text = response.json()["text"]
+    print("\nTexto detectado:\n", text)
 
 class FakeReader:
     def readtext(self, image, detail, paragraph):
@@ -27,7 +48,7 @@ def test_ocr_returns_text_and_confidence_lines():
         with TestClient(main.app) as client:
             response = client.post(
                 "/ocr",
-                files={"file": ("sample.png", png_image(), "image/png")},
+                files={"file": ("C:/Users/Cyber/Downloads/1000136709.png", png_image(), "image/png")},
             )
 
     assert response.status_code == 200
