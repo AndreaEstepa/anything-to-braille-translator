@@ -6,3 +6,6 @@
 
 #wokwi
 /wokwi.vcd
+
+#clangd
+/.cache/

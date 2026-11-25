@@ -1,4 +1,5 @@
 #include "ConsoleView.hpp"
+#include "ConsoleOutput.hpp"
 
 #include <cstdint>
 #include <cstdio>
@@ -37,46 +38,46 @@ void ConsoleView::show(const a2b::CharacterStep& step) {
     const std::size_t cellCount = step.cellCount;
     char sourceText[5];
     encodeUtf8(step.source, sourceText);
-    std::printf("\n[%u/%u] '%s'  ", static_cast<unsigned>(step.position), static_cast<unsigned>(step.total), sourceText);
+    consolePrintf("\n[%u/%u] '%s'  ", static_cast<unsigned>(step.position), static_cast<unsigned>(step.total), sourceText);
 
     for (std::size_t i = 0; i < cellCount; ++i) {
         char glyph[5];
         encodeUtf8(kBrailleBlock + cells[i].pattern(), glyph);
-        std::fputs(glyph, stdout);
+        consolePrintf("%s", glyph);
     }
-    std::printf("  puntos:");
+    consolePrintf("  puntos:");
 
     for (std::size_t i = 0; i < cellCount; ++i) {
         if (i > 0)
-            std::printf(" |");
+            consolePrintf(" |");
         bool anyRaised = false;
         for (std::uint8_t dot = 1; dot <= 6; ++dot) {
             if (cells[i].dotIsRaised(dot)) {
-                std::printf(" %u", static_cast<unsigned>(dot));
+                consolePrintf(" %u", static_cast<unsigned>(dot));
                 anyRaised = true;
             }
         }
         if (!anyRaised)
-            std::printf(" ninguno");
+            consolePrintf(" ninguno");
     }
-    std::printf("\n");
+    consolePrintf("\n");
 
     // Rows: dots 1|4, 2|5, 3|6; cells separated by three spaces.
     for (std::uint8_t row = 1; row <= 3; ++row) {
-        std::printf("   ");
+        consolePrintf("   ");
         for (std::size_t i = 0; i < cellCount; ++i) {
-            std::printf(" %s %s ",
+            consolePrintf(" %s %s ",
                 cells[i].dotIsRaised(row) ? kRaised : kFlat,
                 cells[i].dotIsRaised(row + 3) ? kRaised : kFlat);
             if (i + 1 < cellCount)
-                std::printf(" ");
+                consolePrintf(" ");
         }
-        std::printf("\n");
+        consolePrintf("\n");
     }
     std::fflush(stdout);
 }
 
 void ConsoleView::clear() {
-    std::printf("\nFin de la frase.\n");
+    consolePrintf("\nFin de la frase.\n");
     std::fflush(stdout);
 }

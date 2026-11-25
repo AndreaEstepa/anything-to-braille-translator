@@ -1,4 +1,24 @@
 dependencies:
+  espressif/esp_websocket_client:
+    component_hash: dc00233af846f3a744ada283a300e0d586040aadc3ee67361645ecdce4523672
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.8.0
+  espressif/mdns:
+    component_hash: 2fa43caa78cc170842255bc7bf71f306bc815cae12e9496bfb12372423019ac7
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.15.1
   idf:
     source:
       type: idf
@@ -12,8 +32,10 @@ dependencies:
       type: git
     version: 4b655f2aeafa9a86250a5b99317700699c822375
 direct_dependencies:
+- espressif/esp_websocket_client
+- espressif/mdns
 - idf
 - nopnop2002/ssd1306
-manifest_hash: 06d848a6ec89b3c5f01fae241ab1761de16357595ab7aa1b1470b0fa71fc8e67
+manifest_hash: ea7b57484cd274059eb3e8ae02c54e0d24fa5ad20e0b4371709f56135961e170
 target: esp32
 version: 2.0.0

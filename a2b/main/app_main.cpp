@@ -1,64 +1,37 @@
+// Composition root: creates the modules and wires them together.
+//
+//   serial console  -.
+//   Wi-Fi monitor   -+-> TextInbox -> main loop -> BrailleOutput -> views
+//   PC server (WS)  -'                                (console, OLED, LEDs)
 #include <cstddef>
-#include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <iterator>
-#include "esp_err.h"
 #include "esp_log.h"
-#include "nvs_flash.h"
 #include "sdkconfig.h"
-#include "access_point.hpp"
-#include "storage.hpp"
-#include "wifi_sta.hpp"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "encoding/UTF8.hpp"
 #include "GpioLedDisplay.hpp"
 #include "OledDisplay.hpp"
 #include "pipeline/TextToBraillePipeline.hpp"
 #include "serialization/JSONSerializer.hpp"
 #include "translation/BasicBrailleTranslator.hpp"
+#include "BrailleOutput.hpp"
 #include "BraillePresenter.hpp"
 #include "ConsoleLineReader.hpp"
+#include "ConsoleOutput.hpp"
 #include "ConsoleView.hpp"
 #include "LedView.hpp"
+#include "Network.hpp"
+#include "PcLink.hpp"
+#include "RemoteConsole.hpp"
+#include "ServerDiscovery.hpp"
+#include "TextInbox.hpp"
 
 namespace {
 constexpr char kLogTag[] = "a2b";
-constexpr std::size_t kMaxInputBytes = 128;
-constexpr std::size_t kCodePointCapacity = kMaxInputBytes;
-constexpr std::size_t kCellCapacity = kCodePointCapacity * 2;
-constexpr std::size_t kJsonCapacity = kCellCapacity * 4 + 2;
-
-void initNvs() {
-    esp_err_t ret = nvs_flash_init();
-    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        ESP_ERROR_CHECK(nvs_flash_erase());
-        ret = nvs_flash_init();
-    }
-    ESP_ERROR_CHECK(ret);
-}
-
-// Connects as station with the stored credentials, or starts the access point
-// and configuration portal when there are none or the connection fails.
-// Returns true when connected as station.
-bool startNetwork() {
-    // Static: its event handlers keep a pointer to it for the whole runtime.
-    static WifiSta wifiSta(CONFIG_ESP_MAXIMUM_RETRY);
-    wifiSta.init();
-
-    Storage::init();
-
-    char ssid[Storage::SSID_BUFFER_SIZE] = {0};
-    char password[Storage::PASSWORD_BUFFER_SIZE] = {0};
-    const bool hasCredentials = Storage::readWifiCredentials(ssid, sizeof(ssid), password, sizeof(password));
-
-    const bool isConnected = hasCredentials && wifiSta.connect(ssid, password);
-    if (!isConnected) {
-        ESP_LOGW(kLogTag, "Iniciando Access Point para configuracion...");
-        AccessPoint::start();
-    } else {
-        ESP_LOGI(kLogTag, "Modo STA activo y conectado a la red.");
-    }
-    return isConnected;
-}
+static_assert(BrailleOutput::kMaxTextBytes >= TextInbox::kMaxMessageBytes, "BrailleOutput must fit any queued text");
 
 // Each display is optional: if one fails to start, the others keep working.
 a2b::GpioLedDisplay& initLeds() {
@@ -98,54 +71,60 @@ a2b::OledDisplay& initOled() {
     return oled;
 }
 
-void logPipelineError(const a2b::PipelineResult& result) {
-    switch (result.stage) {
-    case a2b::PipelineStage::Decode:
-        ESP_LOGE(kLogTag, "UTF-8 decoding failed (status=%u, offset=%u)", static_cast<unsigned>(result.decodeResult->status), static_cast<unsigned>(result.decodeResult->errorOffset));
-        break;
-    case a2b::PipelineStage::Translate:
-        ESP_LOGE(kLogTag, "Braille translation failed (status=%u, offset=%u)", static_cast<unsigned>(result.translationResult->status), static_cast<unsigned>(result.translationResult->errorOffset));
-        break;
-    case a2b::PipelineStage::Complete:
-        break;
+// Serial console input: runs in its own task because readLine() blocks.
+void consoleTask(void* arg) {
+    auto* console = static_cast<ConsoleLineReader*>(arg);
+    static char line[TextInbox::kMaxLineBytes + 1];
+    while (true) {
+        consolePrintf("\na2b> ");
+        std::size_t length = 0;
+        if (!console->readLine(line, sizeof(line), length)) {
+            ESP_LOGE(kLogTag, "Input line exceeds %u UTF-8 bytes", static_cast<unsigned>(TextInbox::kMaxLineBytes));
+            continue;
+        }
+        TextInbox::submit(TextInbox::Source::Console, line, length, pdMS_TO_TICKS(100));
     }
 }
 
-void processLine(
-    const char* input,
-    std::size_t inputLength,
-    const a2b::TextToBraillePipeline& pipeline,
-    const a2b::Serializer& serializer,
-    BraillePresenter& presenter) {
-    static char32_t codePoints[kCodePointCapacity];
-    static a2b::BrailleCell cells[kCellCapacity];
-    static std::size_t cellSources[kCellCapacity];
-    static char jsonOutput[kJsonCapacity];
+void onRemoteLine(const char* line, std::size_t length) {
+    TextInbox::submit(TextInbox::Source::RemoteConsole, line, length, pdMS_TO_TICKS(100));
+}
 
-    const a2b::PipelineResult result = pipeline.convert(reinterpret_cast<const std::uint8_t*>(input), inputLength, codePoints, kCodePointCapacity, cells, kCellCapacity, cellSources);
-    if (!result.succeeded()) {
-        logPipelineError(result);
-        return;
+// Called from the WebSocket task: never block it.
+void onPcText(const char* text, std::size_t length) {
+    TextInbox::submit(TextInbox::Source::PcServer, text, length, 0);
+}
+
+// OLED idle screen: where to open the web page from the phone.
+void showServerOnOled(a2b::OledDisplay& oled, const char* serverAddress) {
+    if (serverAddress[0] == '\0') {
+        oled.setIdleLines("Buscando PC...", "Escribe texto", "por consola");
+    } else {
+        // "192.168.1.37:8000" does not fit in 16 characters: IP and port apart.
+        char ip[32];
+        std::snprintf(ip, sizeof(ip), "%s", serverAddress);
+        char* colon = std::strrchr(ip, ':');
+        char portLine[17] = "";
+        if (colon != nullptr) {
+            *colon = '\0';
+            std::snprintf(portLine, sizeof(portLine), "puerto %s", colon + 1);
+        }
+        oled.setIdleLines("Movil: http://", ip, portLine);
     }
-    const std::size_t cellCount = result.translationResult->cellsWritten;
-
-    const a2b::SerializeResult serializeResult = serializer.serialize(cells, cellCount, jsonOutput, sizeof(jsonOutput));
-    if (serializeResult.status == a2b::SerializeStatus::Success)
-        ESP_LOGI(kLogTag, "Braille JSON: %s", jsonOutput);
-    else
-        ESP_LOGE(kLogTag, "JSON serialization failed (status=%u, required=%u)", static_cast<unsigned>(serializeResult.status), static_cast<unsigned>(serializeResult.requiredCapacity));
-
-    presenter.present(codePoints, cells, cellSources, cellCount);
+    oled.clear();
 }
-}
+} // namespace
 
 extern "C" void app_main(void) {
-    initNvs();
-    if (!startNetwork()) {
-        // Configuration mode: the web portal keeps running in its own task and
-        // restarts the board once credentials are saved.
+    // First of all, so the Wi-Fi monitor can replay the boot logs.
+    RemoteConsole::init();
+    if (!Network::connectOrConfigure()) {
         ESP_LOGW(kLogTag, "Sin WiFi: configura la red desde el portal del Access Point. "
                           "La consola a2b se activara cuando el ESP32 se conecte a una red.");
+        return;
+    }
+    if (!TextInbox::init()) {
+        ESP_LOGE(kLogTag, "No hay memoria para la cola de textos");
         return;
     }
 
@@ -155,29 +134,45 @@ extern "C" void app_main(void) {
 
     static ConsoleView consoleView;
     static LedView ledView(initLeds());
-    static a2b::CharacterView* const views[] = {&consoleView, &initOled(), &ledView};
+    static a2b::OledDisplay& oled = initOled();
+    static a2b::CharacterView* const views[] = {&consoleView, &oled, &ledView};
 
     static const a2b::UTF8 decoder{};
-    static const a2b::BasicBrailleTranslator translator{};
+    // OCR text may contain symbols without a Braille pattern: skip them.
+    static const a2b::BasicBrailleTranslator translator(true);
     static const a2b::JSONSerializer serializer{};
     static const a2b::TextToBraillePipeline pipeline(decoder, translator);
     static BraillePresenter presenter(views, std::size(views), CONFIG_A2B_CELL_INTERVAL_MS);
-    static char input[kMaxInputBytes + 1];
+    static BrailleOutput output(pipeline, serializer, presenter);
 
+    ServerDiscovery::init();
+    RemoteConsole::start(CONFIG_A2B_REMOTE_CONSOLE_PORT, onRemoteLine);
+    PcLink::start(onPcText, TextInbox::kMaxMessageBytes);
+    xTaskCreate(consoleTask, "a2b_console", 4096, &console, 5, nullptr);
+
+    static TextInbox::Message message;
+    unsigned shownServerVersion = ~0u;
     while (true) {
-        std::fputs("\na2b> ", stdout);
-        std::fflush(stdout);
-
-        std::size_t inputLength = 0;
-        if (!console.readLine(input, sizeof(input), inputLength)) {
-            ESP_LOGE(kLogTag, "Input line exceeds %u UTF-8 bytes", static_cast<unsigned>(kMaxInputBytes));
-            continue;
+        // Only this task uses the views, so the OLED idle screen is drawn here.
+        char serverAddress[32];
+        const unsigned serverVersion = PcLink::serverAddress(serverAddress, sizeof(serverAddress));
+        if (serverVersion != shownServerVersion) {
+            shownServerVersion = serverVersion;
+            showServerOnOled(oled, serverAddress);
         }
-        if (inputLength == 0)
+        if (!TextInbox::receive(message, pdMS_TO_TICKS(500)))
             continue;
 
-        processLine(input, inputLength, pipeline, serializer, presenter);
-        // Anything typed while the sentence was being shown is ignored.
-        console.discardPending();
+        // Typed input is ignored while the text is shown. (Not
+        // console.discardPending(): it would block on the UART lock held by
+        // the console task while it waits for input.)
+        TextInbox::setBusy(true);
+        console.setMuted(true);
+        PcLink::sendStatus("BUSY");
+        output.show(message.text, message.length);
+        console.setMuted(false);
+        TextInbox::setBusy(false);
+        PcLink::sendStatus("READY");
+        consolePrintf("\na2b> ");
     }
 }

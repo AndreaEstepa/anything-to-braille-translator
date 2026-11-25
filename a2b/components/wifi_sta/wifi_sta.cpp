@@ -16,13 +16,9 @@ WifiSta::~WifiSta() {
 void WifiSta::init() {
     wifiEventGroup = xEventGroupCreate();
 
-    ESP_ERROR_CHECK(esp_netif_init());
-    ESP_ERROR_CHECK(esp_event_loop_create_default());
-
+    // The network stack and esp_wifi_init() are set up by the caller; the
+    // station only adds its own interface and event handlers.
     esp_netif_create_default_wifi_sta();
-
-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
 
     ESP_ERROR_CHECK(esp_event_handler_instance_register(
         WIFI_EVENT, ESP_EVENT_ANY_ID, &WifiSta::eventHandlerTrampoline, this, &wifiEventInstance));
@@ -44,6 +40,13 @@ void WifiSta::handleEvent(esp_event_base_t eventBase, int32_t eventId, void *eve
         }
     } 
     else if (eventBase == WIFI_EVENT && eventId == WIFI_EVENT_STA_DISCONNECTED) {
+        if (stayConnected) {
+            // Connected before: the network dropped (router restart, out of
+            // range...). Keep trying for as long as it takes.
+            ESP_LOGW(TAG, "WiFi perdido; reconectando...");
+            esp_wifi_connect();
+            return;
+        }
         if (!isConnecting) return;
 
         if (retryCount < maxRetries) {
@@ -87,6 +90,7 @@ bool WifiSta::connect(const char *ssid, const char *password) {
 
     if (bits & WIFI_CONNECTED_BIT) {
         ESP_LOGI(TAG, "Conexion STA exitosa");
+        stayConnected = true;
         return true;
     }
 

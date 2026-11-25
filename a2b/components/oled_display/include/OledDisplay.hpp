@@ -32,8 +32,13 @@ public:
     // The "position/total" counter is shown only on 64-pixel-high panels.
     void show(const CharacterStep& step) override;
 
-    // Idle screen shown between sentences.
+    // Idle screen shown between sentences: "a2b" and up to three short lines
+    // set with setIdleLines() (16 characters fit in a line).
     void clear() override;
+
+    // Lines for the idle screen (e.g. the PC server's address); nullptr or ""
+    // leaves a line empty. Takes effect on the next clear().
+    void setIdleLines(const char* line1, const char* line2 = nullptr, const char* line3 = nullptr);
 
 private:
     bool ensureConnected();
@@ -51,6 +56,9 @@ private:
     int dotRadius_ = 0;
     int dotPitch_ = 0;
     std::uint8_t frame_[8 * 128] = {};
+    static constexpr std::size_t kIdleLineCount = 3;
+    static constexpr std::size_t kIdleLineCapacity = 17;
+    char idleLines_[kIdleLineCount][kIdleLineCapacity] = {"Escribe texto", "", ""};
 };
 }
 #endif

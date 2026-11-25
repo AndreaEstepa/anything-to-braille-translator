@@ -5,4 +5,5 @@ idf_component_register(
         "src/serialization/JSONSerializer.cpp"
         "src/pipeline/TextToBraillePipeline.cpp"
     INCLUDE_DIRS "include"
+    REQUIRES braille_core
 )

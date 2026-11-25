@@ -13,6 +13,9 @@ struct TranslationResult {
     std::size_t codePointsConsumed;
     std::size_t cellsWritten;
     std::size_t errorOffset;
+    // Characters ignored because they are not supported (only when the
+    // translator is configured to skip them instead of failing).
+    std::size_t skippedCharacters;
 };
 
 class Translator {

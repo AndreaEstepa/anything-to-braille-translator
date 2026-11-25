@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anything to Braille</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1d2330; --muted:#5d6675; --accent:#2457d6; --ok:#1d8a4a; --warn:#b26a00; --line:#d9dde4; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171c; --card:#1e232b; --text:#e8ebf0; --muted:#9aa3b2; --accent:#6d93ff; --ok:#4cc987; --warn:#f0a83a; --line:#333a45; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:8px 0 4px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin:12px 0; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  input[type=file] { width:100%; }
+  textarea { width:100%; min-height:160px; font:inherit; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--text); }
+  button { font:inherit; padding:10px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; margin-top:10px; }
+  button:disabled { opacity:.5; cursor:default; }
+  #devices { font-weight:600; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); }
+  img { max-width:100%; border-radius:6px; margin-top:10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Anything to Braille</h1>
+  <p class="muted">Haz una foto: el PC lee el texto (OCR). Revísalo y pulsa «Enviar texto al ESP32» para mostrarlo en braille.</p>
+
+  <div class="card">
+    <span id="devices">Comprobando ESP32…</span>
+  </div>
+
+  <div class="card">
+    <label for="photo">1. Foto del texto</label>
+    <input id="photo" type="file" accept="image/*" capture="environment">
+    <img id="preview" alt="" hidden>
+    <button id="read">Volver a leer la foto</button>
+    <p id="ocrStatus" class="muted" role="status"></p>
+  </div>
+
+  <div class="card">
+    <label for="text">2. Texto (revísalo o corrígelo antes de enviarlo)</label>
+    <textarea id="text" placeholder="Aquí aparece el texto leído, o escribe uno"></textarea>
+    <button id="send">Enviar texto al ESP32</button>
+    <p id="sendStatus" class="muted" role="status"></p>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+
+function sentMessage(n) {
+  return n > 0 ? `Enviado a ${n} ESP32.` : "No hay ningún ESP32 conectado: el texto no se ha enviado.";
+}
+
+async function errorText(response) {
+  try { return (await response.json()).detail || response.statusText; } catch { return response.statusText; }
+}
+
+// La foto se reduce en el móvil antes de subirla: una foto de 12 MP (3-5 MB)
+// queda en ~300 KB, se sube en un momento y el OCR no la necesita más grande.
+const MAX_SIDE = 1600;
+let preparedPhoto = null;
+
+async function shrinkPhoto(file) {
+  try {
+    // imageOrientation aplica el giro EXIF del móvil al dibujar
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (blob && blob.size < file.size) return blob;
+  } catch (error) {
+    console.warn("No se pudo reducir la foto; se envía la original", error);
+  }
+  return file;
+}
+
+async function sendPhoto() {
+  if (!preparedPhoto) { $("ocrStatus").textContent = "Haz o elige una foto primero."; return; }
+  const form = new FormData();
+  form.append("file", preparedPhoto, "foto.jpg");
+  $("read").disabled = true;
+  const kb = Math.round(preparedPhoto.size / 1024);
+  $("ocrStatus").textContent = `Subiendo foto (${kb} KB) y leyendo el texto…`;
+  const start = performance.now();
+  try {
+    const response = await fetch("/ocr", { method: "POST", body: form });
+    if (!response.ok) throw new Error(await errorText(response));
+    const result = await response.json();
+    const seconds = ((performance.now() - start) / 1000).toFixed(1);
+    $("text").value = result.text;
+    $("sendStatus").textContent = "";
+    $("ocrStatus").textContent = result.text
+      ? `${result.lines.length} líneas leídas en ${seconds} s. Revisa el texto y envíalo.`
+      : `No se ha encontrado texto en la foto (${seconds} s).`;
+  } catch (error) {
+    $("ocrStatus").textContent = "Error: " + error.message;
+  } finally {
+    $("read").disabled = false;
+  }
+}
+
+$("photo").addEventListener("change", async () => {
+  const file = $("photo").files[0];
+  if (!file) return;
+  $("preview").src = URL.createObjectURL(file);
+  $("preview").hidden = false;
+  $("ocrStatus").textContent = "Preparando foto…";
+  preparedPhoto = await shrinkPhoto(file);
+  sendPhoto();   // se lee sola; el envío al ESP32 lo decide el usuario
+});
+
+$("read").addEventListener("click", sendPhoto);
+
+$("send").addEventListener("click", async () => {
+  const text = $("text").value;
+  if (!text.trim()) { $("sendStatus").textContent = "Escribe un texto primero."; return; }
+  $("send").disabled = true;
+  try {
+    const response = await fetch("/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    if (!response.ok) throw new Error(await errorText(response));
+    $("sendStatus").textContent = sentMessage((await response.json()).sent_to);
+  } catch (error) {
+    $("sendStatus").textContent = "Error: " + error.message;
+  } finally {
+    $("send").disabled = false;
+  }
+});
+
+const statusNames = { READY: "libre", BUSY: "mostrando texto", SENT: "recibiendo" };
+async function refreshDevices() {
+  try {
+    const info = await (await fetch("/devices")).json();
+    if (info.connected === 0) {
+      $("devices").textContent = "Ningún ESP32 conectado";
+      $("devices").className = "warn";
+    } else {
+      const states = info.devices.map((d) => `${d.address} ` + (statusNames[d.status] || d.status) + (d.pending_messages ? ` (${d.pending_messages} pendientes)` : ""));
+      $("devices").textContent = `${info.connected} ESP32 conectado(s): ${states.join(", ")}`;
+      $("devices").className = "ok";
+    }
+  } catch {
+    $("devices").textContent = "No se puede contactar con el servidor";
+    $("devices").className = "warn";
+  }
+}
+refreshDevices();
+setInterval(refreshDevices, 2000);
+</script>
+</body>
+</html>
