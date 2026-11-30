@@ -4,3 +4,5 @@ uvicorn[standard]>=0.30,<1
 python-multipart>=0.0.9
 Pillow>=10.3
 numpy>=1.26,<3
+zeroconf>=0.132
+segno>=1.6

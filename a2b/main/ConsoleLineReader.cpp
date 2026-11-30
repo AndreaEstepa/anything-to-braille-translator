@@ -42,6 +42,14 @@ bool ConsoleLineReader::readLine(char* buffer, std::size_t capacity, std::size_t
         if (uart_read_bytes(kPort, &byte, 1, portMAX_DELAY) != 1)
             continue;
 
+        if (muted_.load()) {
+            length = 0;
+            overflow = false;
+            lastWasCarriageReturn_ = false;
+            escapeState_ = EscapeState::None;
+            continue;
+        }
+
         if (consumeEscapeSequence(byte))
             continue;
 

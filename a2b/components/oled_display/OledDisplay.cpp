@@ -101,11 +101,23 @@ void OledDisplay::clear() {
     if (!ensureConnected())
         return;
     clearFrame();
-    const bool tall = config_.height >= 64;
-    const int y = tall ? 16 : 4;
-    drawText(4, y, "a2b", 2);
-    drawText(4, y + (tall ? 24 : 18), "Escribe texto", 1);
+    // 64 px: "a2b" in big letters and three lines below. 32 px: only the lines.
+    int y = 0;
+    if (config_.height >= 64) {
+        drawText(0, 0, "a2b", 2);
+        y = 24;
+    }
+    for (const char* line : idleLines_) {
+        drawText(0, y, line, 1);
+        y += 12;
+    }
     flush();
+}
+
+void OledDisplay::setIdleLines(const char* line1, const char* line2, const char* line3) {
+    const char* lines[kIdleLineCount] = {line1, line2, line3};
+    for (std::size_t i = 0; i < kIdleLineCount; ++i)
+        std::snprintf(idleLines_[i], kIdleLineCapacity, "%s", lines[i] != nullptr ? lines[i] : "");
 }
 
 void OledDisplay::drawText(int x, int y, const char* text, int scale) {

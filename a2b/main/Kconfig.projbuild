@@ -23,6 +23,22 @@ menu "Anything to Braille"
             Numero maximo de clientes que pueden conectarse
             al Access Point del ESP32.
 
+    config A2B_WS_URI
+        string "URI del servidor WebSocket del PC"
+        default "ws://192.168.1.176:8000/ws"
+        help
+            Direccion del servidor del PC (ocr_service, uvicorn en el puerto
+            8000). El ESP32 se conecta como cliente y muestra en braille cada
+            texto que recibe. Cambia la IP por la del PC en tu red.
+
+    config A2B_REMOTE_CONSOLE_PORT
+        int "Puerto TCP del monitor por Wi-Fi"
+        range 1 65535
+        default 3333
+        help
+            Puerto del monitor remoto. Desde el PC:
+            idf.py -p socket://a2b.local:3333 monitor   (o: nc a2b.local 3333)
+
     menu "Braille LED display"
 
         config A2B_LED_DOT1_GPIO

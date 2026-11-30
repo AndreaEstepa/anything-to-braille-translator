@@ -29,14 +29,15 @@ bool findSpanishLetterPattern(char32_t codePoint, std::uint8_t& pattern, bool& u
     }
     return false;
 }
-}
+
 
 TranslationResult BasicBrailleTranslator::translate(const char32_t* input, std::size_t inputLength, BrailleCell* output, std::size_t outputCapacity) const {
     if ((inputLength != 0 && input == nullptr) || (outputCapacity != 0 && output == nullptr))
-        return {TranslationStatus::InvalidArgument, 0, 0, 0};
+        return {TranslationStatus::InvalidArgument, 0, 0, 0, 0};
 
     std::size_t outputOffset = 0;
     bool inNumber = false;
+    std::size_t skipped = 0;
 
     for (std::size_t inputOffset = 0; inputOffset < inputLength; ++inputOffset) {
         const char32_t codePoint = input[inputOffset];
@@ -91,12 +92,16 @@ TranslationResult BasicBrailleTranslator::translate(const char32_t* input, std::
         } else if (findPunctuationPattern(codePoint, cells[0])) {
             inNumber = false;
             cellCount = 1;
+        } else if (skipUnsupported_) {
+            inNumber = false;
+            ++skipped;
+            continue;
         } else {
-            return {TranslationStatus::UnsupportedCharacter, inputOffset, outputOffset, inputOffset};
+            return {TranslationStatus::UnsupportedCharacter, inputOffset, outputOffset, inputOffset, skipped};
         }
 
         if (outputCapacity - outputOffset < cellCount)
-            return {TranslationStatus::OutputTooSmall, inputOffset, outputOffset, inputOffset};
+            return {TranslationStatus::OutputTooSmall, inputOffset, outputOffset, inputOffset, skipped};
 
         for (std::size_t i = 0; i < cellCount; ++i) {
             if (sourceIndices != nullptr)
@@ -105,5 +110,4 @@ TranslationResult BasicBrailleTranslator::translate(const char32_t* input, std::
         }
     }
     return {TranslationStatus::Success, inputLength, outputOffset, inputLength};
-}
 }

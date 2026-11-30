@@ -5,8 +5,16 @@ idf_component_register(
         "ConsoleView.cpp"
         "LedView.cpp"
         "ConsoleLineReader.cpp"
+        "ServerDiscovery.cpp"
+        "RemoteConsole.cpp"
+        "ConsoleOutput.cpp"
+        "TextInbox.cpp"
+        "PcLink.cpp"
+        "Network.cpp"
+        "BrailleOutput.cpp"
     INCLUDE_DIRS "include"
     REQUIRES
+        braille_core
         translator
         braille_display
         oled_display
@@ -18,6 +26,7 @@ idf_component_register(
         esp_wifi
         esp_event
         esp_netif
+        lwip
 )
 
 spiffs_create_partition_image(

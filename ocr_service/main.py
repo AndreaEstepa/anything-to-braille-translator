@@ -1,30 +1,26 @@
+"""Servidor del PC: API de OCR, página web para subir fotos y WebSocket con
+los ESP32. El OCR está en ocr_engine, los dispositivos en device_hub y el
+anuncio mDNS en discovery."""
 import os
 from contextlib import asynccontextmanager
-from io import BytesIO
+from pathlib import Path
 from threading import Lock
-from typing import AsyncIterator, List, Tuple
+from typing import AsyncIterator, List
 
-import easyocr
-import numpy as np
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
-from PIL import Image, UnidentifiedImageError
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
+
+from device_hub import DeviceHub
+from discovery import Announcer
+from ocr_engine import ImageTooLarge, InvalidImage, create_reader, decode_image, get_languages, read_text
+
+# puerto en el que escucha uvicorn (se anuncia por mDNS al ESP32)
+SERVER_PORT = int(os.getenv("A2B_PORT", "8000"))
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
-MAX_IMAGE_PIXELS = 25_000_000
-
-def get_languages() -> List[str]:
-    #español e inglés
-    language_setting = os.getenv("A2B_OCR_LANGUAGES", "es,en")
-    language_names = language_setting.split(",")
-    languages = []
-    for language_name in language_names:
-        clean_language_name = language_name.strip()
-
-        if clean_language_name == "":
-            raise ValueError("A2B_OCR_LANGUAGES debe contener idiomas separados por comas")
-        languages.append(clean_language_name)
-    return languages
 
 
 class OcrLine(BaseModel):
@@ -39,16 +35,36 @@ class OcrResponse(BaseModel):
     lines: List[OcrLine]
 
 
+class SendRequest(BaseModel):
+    #texto que se quiere mostrar en braille en los ESP32
+    text: str
+
+
+class SendResponse(BaseModel):
+    #a cuántos ESP32 se ha mandado (0 si no hay ninguno conectado)
+    sent_to: int
+
+
+class OcrSendResponse(OcrResponse):
+    sent_to: int
+
+
+class DeviceInfo(BaseModel):
+    address: str
+    status: str
+    pending_messages: int
+
+
+class DevicesResponse(BaseModel):
+    connected: int
+    devices: List[DeviceInfo]
+
+
 class HealthResponse(BaseModel):
     #informa de que el servicio está activo y qué idiomas usa
     status: str
     model: str
     languages: List[str]
-
-
-def create_reader(languages: List[str],) -> easyocr.Reader:
-    # EasyOCR carga aquí el super super modelo preentrenado
-    return easyocr.Reader(languages, gpu=False, verbose=False)
 
 
 @asynccontextmanager
@@ -57,30 +73,24 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.languages = get_languages()
     app.state.reader = create_reader(app.state.languages)
     app.state.ocr_lock = Lock()
+    app.state.hub = DeviceHub()
+    #A2B_ANNOUNCE=0 desactiva el anuncio mDNS (por ejemplo en los tests)
+    announcer = None
+    if os.getenv("A2B_ANNOUNCE", "1") != "0":
+        announcer = Announcer(SERVER_PORT)
+        try:
+            await announcer.start()
+        except Exception as error:
+            #sin mDNS el servidor sigue funcionando; el ESP32 usará la URI de menuconfig
+            print(f"No se pudo anunciar el servidor por mDNS: {error}", flush=True)
+            announcer = None
     yield
+    if announcer is not None:
+        await announcer.stop()
     #ya no se necesita guardar el lector al cerrar la app
     app.state.reader = None
 
 app = FastAPI(title="Anything to Braille OCR", lifespan=lifespan)
-
-def decode_image(image_bytes: bytes) -> np.ndarray:
-    #ahora se abre la imagen desde los bytes recibidos por la API.
-    try:
-        image_file = BytesIO(image_bytes)
-        with Image.open(image_file) as opened_image:
-            image_width = opened_image.width
-            image_height = opened_image.height
-            image_pixels = image_width * image_height
-            if image_pixels > MAX_IMAGE_PIXELS:
-                raise HTTPException(status_code=413,detail="La imagen supera el límite de píxeles permitido",)
-            opened_image.load()
-            color_image = opened_image.convert("RGB")
-            image_array = np.asarray(color_image)
-            return image_array
-    except HTTPException:
-        raise
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
-        raise HTTPException(status_code=400,detail="El archivo enviado no es una imagen válida",) from error
 
 @app.get("/health", response_model=HealthResponse)
 async def health() -> HealthResponse:
@@ -95,20 +105,75 @@ async def health() -> HealthResponse:
 async def recognize_text(
     file: UploadFile = File(...),
 ) -> OcrResponse:
+    return await _recognize_upload(file)
+
+
+@app.post("/ocr/send", response_model=OcrSendResponse)
+async def recognize_and_send(
+    file: UploadFile = File(...),
+) -> OcrSendResponse:
+    #lee la foto y manda el texto a los ESP32 conectados para verlo en braille
+    result = await _recognize_upload(file)
+    sent_to = await app.state.hub.send_text(result.text)
+    return OcrSendResponse(text=result.text, lines=result.lines, sent_to=sent_to)
+
+
+@app.post("/send", response_model=SendResponse)
+async def send_text(request: SendRequest) -> SendResponse:
+    #manda un texto ya escrito (o corregido a mano) a los ESP32
+    if request.text.strip() == "":
+        raise HTTPException(status_code=400, detail="El texto está vacío")
+    sent_to = await app.state.hub.send_text(request.text)
+    return SendResponse(sent_to=sent_to)
+
+
+@app.get("/devices", response_model=DevicesResponse)
+async def devices() -> DevicesResponse:
+    summary = app.state.hub.summary()
+    return DevicesResponse(connected=len(summary), devices=summary)
+
+
+@app.websocket("/ws")
+async def device_socket(websocket: WebSocket) -> None:
+    #aquí se conecta el ESP32 (CONFIG_A2B_WS_URI en el firmware)
+    hub = app.state.hub
+    device = await hub.connect(websocket)
+    try:
+        while True:
+            message = await websocket.receive_text()
+            await hub.handle_message(device, message)
+    except WebSocketDisconnect:
+        pass
+    finally:
+        await hub.disconnect(device)
+
+
+@app.get("/", include_in_schema=False)
+async def index() -> FileResponse:
+    #página para hacer o subir la foto desde el móvil o el PC
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+async def _recognize_upload(file: UploadFile) -> OcrResponse:
     #se lee un byte más que el máximo para detectar archivos demasiado grandes
     image_bytes = await file.read(MAX_IMAGE_BYTES + 1)
     if len(image_bytes) > MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413,detail="La imagen supera el límite de tamaño permitido",)
-    image_array = decode_image(image_bytes)
+    try:
+        image = decode_image(image_bytes)
+    except ImageTooLarge as error:
+        raise HTTPException(status_code=413, detail=str(error)) from error
+    except InvalidImage as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     reader = app.state.reader
     reader_lock = app.state.ocr_lock
 
     #la lectura puede tardar, por eso NO NO NO bloqueamos el servidorweb
     recognized_lines = await run_in_threadpool(
-        _read_text,
+        read_text,
         reader,
         reader_lock,
-        image_array,
+        image,
     )
 
     response_lines: List[OcrLine] = []
@@ -126,17 +191,3 @@ async def recognize_text(
         text=full_text,
         lines=response_lines,
     )
-
-
-def _read_text(reader: easyocr.Reader, lock: Lock, image: np.ndarray,) -> List[Tuple[str, float]]:
-    #hay que no usar el mismo lector a la vez desdelas fiferentes peticiones
-    with lock:
-        ocr_results = reader.readtext(image, detail=1, paragraph=False,)
-    detections: List[Tuple[str, float]] = []
-    for ocr_result in ocr_results:
-        recognized_text = str(ocr_result[1]).strip()
-        confidence = float(ocr_result[2])
-
-        if recognized_text != "":
-            detections.append((recognized_text, confidence))
-    return detections
