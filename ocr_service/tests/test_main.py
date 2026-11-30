@@ -1,6 +1,7 @@
 import os
 from io import BytesIO
 from pathlib import Path
+from io import BytesIO
 from unittest.mock import patch
 
 import pytest

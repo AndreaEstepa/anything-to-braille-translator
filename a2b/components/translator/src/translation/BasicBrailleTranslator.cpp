@@ -16,23 +16,22 @@ bool findPunctuationPattern(char32_t codePoint, std::uint8_t& pattern) {
 
 bool findSpanishLetterPattern(char32_t codePoint, std::uint8_t& pattern, bool& uppercase) {
     for (const auto& entry : detail::kSpanishLetterPatterns) {
-        if (codePoint == entry.lowercase || codePoint == entry.uppercase) {
+        if (codePoint == entry.lowercase) {
             pattern = entry.pattern;
-            uppercase = (codePoint == entry.uppercase);
+            uppercase = false;
+            return true;
+        }
+        if (codePoint == entry.uppercase) {
+            pattern = entry.pattern;
+            uppercase = true;
             return true;
         }
     }
     return false;
 }
 
-} // namespace
 
-TranslationResult BasicBrailleTranslator::translate(
-    const char32_t* input,
-    std::size_t inputLength,
-    BrailleCell* output,
-    std::size_t outputCapacity,
-    std::size_t* sourceIndices) const {
+TranslationResult BasicBrailleTranslator::translate(const char32_t* input, std::size_t inputLength, BrailleCell* output, std::size_t outputCapacity) const {
     if ((inputLength != 0 && input == nullptr) || (outputCapacity != 0 && output == nullptr))
         return {TranslationStatus::InvalidArgument, 0, 0, 0, 0};
 
@@ -44,9 +43,8 @@ TranslationResult BasicBrailleTranslator::translate(
         const char32_t codePoint = input[inputOffset];
         std::uint8_t cells[2] = {0, 0};
         std::size_t cellCount = 0;
-        std::uint8_t spanishPattern = 0;
-        bool spanishUppercase = false;
-
+        std::uint8_t spanishLetterPattern = 0;
+        bool uppercaseSpanishLetter = false;
         if (codePoint >= U'a' && codePoint <= U'z') {
             inNumber = false;
             cells[0] = detail::kLetterPatterns[codePoint - U'a'];
@@ -67,23 +65,24 @@ TranslationResult BasicBrailleTranslator::translate(
                 cells[0] = digitPattern;
                 cellCount = 1;
             }
-        } else if (codePoint == U'\n' && inputOffset > 0 && input[inputOffset - 1] == U'\r') {
-            // CRLF counts as a single line break (the CR already produced it).
+        } else if (
+            codePoint == U'\n' &&
+            inputOffset > 0 &&
+            input[inputOffset - 1] == U'\r') {
             inNumber = false;
             continue;
         } else if (codePoint == U'\r' || codePoint == U'\n') {
-            // Line break (e.g. between OCR lines): shown as an empty cell.
             inNumber = false;
             cells[0] = 0;
             cellCount = 1;
-        } else if (findSpanishLetterPattern(codePoint, spanishPattern, spanishUppercase)) {
+        } else if (findSpanishLetterPattern(codePoint,spanishLetterPattern,uppercaseSpanishLetter)) {
             inNumber = false;
-            if (spanishUppercase) {
+            if (uppercaseSpanishLetter) {
                 cells[0] = detail::kCapitalIndicator;
-                cells[1] = spanishPattern;
+                cells[1] = spanishLetterPattern;
                 cellCount = 2;
             } else {
-                cells[0] = spanishPattern;
+                cells[0] = spanishLetterPattern;
                 cellCount = 1;
             }
         } else if (codePoint >= U'\u2800' && codePoint <= U'\u28FF') {
@@ -110,8 +109,5 @@ TranslationResult BasicBrailleTranslator::translate(
             output[outputOffset++] = BrailleCell(cells[i]);
         }
     }
-
-    return {TranslationStatus::Success, inputLength, outputOffset, inputLength, skipped};
+    return {TranslationStatus::Success, inputLength, outputOffset, inputLength};
 }
-
-} // namespace a2b

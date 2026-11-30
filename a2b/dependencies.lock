@@ -22,7 +22,7 @@ dependencies:
   idf:
     source:
       type: idf
-    version: 5.5.0
+    version: 5.5.5
   nopnop2002/ssd1306:
     component_hash: 497738392d6444d28ec2e14ef2fb323c42048aef46d8bcacf75af4c0e4d36179
     dependencies: []

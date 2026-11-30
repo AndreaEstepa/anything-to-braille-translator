@@ -28,6 +28,20 @@
 #include "RemoteConsole.hpp"
 #include "ServerDiscovery.hpp"
 #include "TextInbox.hpp"
+#include <algorithm>
+#include <cstring>
+#include <string>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/queue.h"
+#include "esp_websocket_client.h"
+
+struct WsMensaje {
+    char texto[256];
+};
+static QueueHandle_t s_cola_rx = nullptr;
+constexpr const char *WS_URI    = "ws://192.168.1.176:8765";
+static const char *TAG = "WS_RX";
 
 namespace {
 constexpr char kLogTag[] = "a2b";
@@ -112,6 +126,33 @@ void showServerOnOled(a2b::OledDisplay& oled, const char* serverAddress) {
         oled.setIdleLines("Movil: http://", ip, portLine);
     }
     oled.clear();
+static void websocket_event_handler(void *handler_args, esp_event_base_t base,
+                                    int32_t event_id, void *event_data) {
+    auto *data = static_cast<esp_websocket_event_data_t *>(event_data);
+
+    switch (event_id) {
+        case WEBSOCKET_EVENT_CONNECTED:
+            ESP_LOGI(TAG, "Conectado al servidor Python");
+            break;
+
+        case WEBSOCKET_EVENT_DISCONNECTED:
+            ESP_LOGW(TAG, "Desconectado del servidor WebSocket");
+            break;
+
+        case WEBSOCKET_EVENT_DATA:
+            // op_code 0x01 indica frame de texto UTF-8
+            if (data->op_code == 0x01 && data->data_len > 0) {
+                ESP_LOGI(TAG, "Recibido: %.*s", data->data_len, data->data_ptr);
+            }
+            break;
+
+        case WEBSOCKET_EVENT_ERROR:
+            ESP_LOGE(TAG, "Error en la conexión WebSocket");
+            break;
+
+        default:
+            break;
+    }
 }
 } // namespace
 
@@ -159,6 +200,26 @@ extern "C" void app_main(void) {
         if (serverVersion != shownServerVersion) {
             shownServerVersion = serverVersion;
             showServerOnOled(oled, serverAddress);
+    esp_websocket_client_config_t ws_cfg = {};
+    ws_cfg.uri = WS_URI;
+    ws_cfg.reconnect_timeout_ms = 5000;
+
+    esp_websocket_client_handle_t client = esp_websocket_client_init(&ws_cfg);
+    esp_websocket_register_events(client, WEBSOCKET_EVENT_ANY, websocket_event_handler, client);
+    ESP_ERROR_CHECK(esp_websocket_client_start(client));
+
+    while (true) {
+        std::fputs("\na2b> ", stdout);
+        std::fflush(stdout);
+
+        WsMensaje rx_msg;
+        s_cola_rx = xQueueCreate(10, sizeof(WsMensaje));
+        
+
+        std::size_t inputLength = 0;
+        if (!console.readLine(input, sizeof(input), inputLength)) {
+            ESP_LOGE(kLogTag, "Input line exceeds %u UTF-8 bytes", static_cast<unsigned>(kMaxInputBytes));
+            continue;
         }
         if (!TextInbox::receive(message, pdMS_TO_TICKS(500)))
             continue;
@@ -174,5 +235,20 @@ extern "C" void app_main(void) {
         TextInbox::setBusy(false);
         PcLink::sendStatus("READY");
         consolePrintf("\na2b> ");
+        processLine(input, inputLength, pipeline, serializer, presenter);
+        // Anything typed while the sentence was being shown is ignored.
+        console.discardPending();
+
+        if (xQueueReceive(s_cola_rx, &rx_msg, pdMS_TO_TICKS(100)) == pdTRUE) {
+            std::string comando(rx_msg.texto);
+            ESP_LOGI(TAG, "Mensaje procesado en app_main: %s", comando.c_str());
+
+           /*
+           ######################################################
+            Control de motores con el comando "comando"
+           ######################################################
+           */
+        }
     }
+}
 }
