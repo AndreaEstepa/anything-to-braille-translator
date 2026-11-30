@@ -20,6 +20,12 @@ struct PunctuationPattern {
     std::uint8_t pattern;
 };
 
+struct SpanishLetterPattern {
+    char32_t lowercase;
+    char32_t uppercase;
+    std::uint8_t pattern;
+};
+
 constexpr std::uint8_t kCapitalIndicator = dots(6);
 constexpr std::uint8_t kNumberIndicator = dots(3, 4, 5, 6);
 
@@ -79,6 +85,16 @@ constexpr PunctuationPattern kPunctuationPatterns[] = {
     {U')', dots(2, 3, 5, 6)},
     {U'"', dots(3, 5, 6)},
     {U'/', dots(3, 4)}
+};
+
+constexpr SpanishLetterPattern kSpanishLetterPatterns[] = {
+    {U'á', U'Á', dots(1, 2, 3, 5, 6)},
+    {U'é', U'É', dots(2, 3, 4, 6)},
+    {U'í', U'Í', dots(3, 4)},
+    {U'ó', U'Ó', dots(3, 4, 6)},
+    {U'ú', U'Ú', dots(2, 3, 4, 5, 6)},
+    {U'ü', U'Ü', dots(1, 2, 5, 6)},
+    {U'ñ', U'Ñ', dots(1, 2, 4, 5, 6)}
 };
 
 } // namespace detail
