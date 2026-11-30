@@ -30,8 +30,14 @@ bool findSpanishLetterPattern(char32_t codePoint, std::uint8_t& pattern, bool& u
     return false;
 }
 
+}
 
-TranslationResult BasicBrailleTranslator::translate(const char32_t* input, std::size_t inputLength, BrailleCell* output, std::size_t outputCapacity) const {
+TranslationResult BasicBrailleTranslator::translate(
+    const char32_t* input,
+    std::size_t inputLength,
+    BrailleCell* output,
+    std::size_t outputCapacity,
+    std::size_t* sourceIndices) const {
     if ((inputLength != 0 && input == nullptr) || (outputCapacity != 0 && output == nullptr))
         return {TranslationStatus::InvalidArgument, 0, 0, 0, 0};
 
@@ -109,5 +115,6 @@ TranslationResult BasicBrailleTranslator::translate(const char32_t* input, std::
             output[outputOffset++] = BrailleCell(cells[i]);
         }
     }
-    return {TranslationStatus::Success, inputLength, outputOffset, inputLength};
+    return {TranslationStatus::Success, inputLength, outputOffset, inputLength, skipped};
+}
 }
