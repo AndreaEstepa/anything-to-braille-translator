@@ -1,7 +1,7 @@
 #ifndef A2B_UTF8_HPP
 #define A2B_UTF8_HPP
 
-#include "a2b/encoding/Encoding.hpp"
+#include "encoding/Encoding.hpp"
 
 namespace a2b {
 

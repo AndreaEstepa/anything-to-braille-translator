@@ -1,0 +1,22 @@
+#ifndef A2B_MAIN_LED_VIEW_HPP
+#define A2B_MAIN_LED_VIEW_HPP
+
+#include "hardware/CharacterView.hpp"
+#include "hardware/DisplayActuator.hpp"
+
+// Shows each character on a one-cell display (the 6 LEDs). When a character
+// needs two cells, only the last one (the character itself, not the
+// capital or number indicator) fits.
+class LedView final : public a2b::CharacterView {
+public:
+    explicit LedView(a2b::DisplayActuator& display);
+
+    void show(const a2b::CharacterStep& step) override;
+    void clear() override;
+
+private:
+    void render(const a2b::BrailleCell& cell);
+
+    a2b::DisplayActuator& display_;
+};
+#endif

@@ -1,5 +1,5 @@
-#include "a2b/translation/BasicBrailleTranslator.hpp"
-#include "a2b/translation/BasicBraillePatterns.hpp"
+#include "translation/BasicBrailleTranslator.hpp"
+#include "translation/BasicBraillePatterns.hpp"
 
 namespace a2b {
 namespace {
@@ -98,8 +98,11 @@ TranslationResult BasicBrailleTranslator::translate(const char32_t* input, std::
         if (outputCapacity - outputOffset < cellCount)
             return {TranslationStatus::OutputTooSmall, inputOffset, outputOffset, inputOffset};
 
-        for (std::size_t i = 0; i < cellCount; ++i)
+        for (std::size_t i = 0; i < cellCount; ++i) {
+            if (sourceIndices != nullptr)
+                sourceIndices[outputOffset] = inputOffset;
             output[outputOffset++] = BrailleCell(cells[i]);
+        }
     }
     return {TranslationStatus::Success, inputLength, outputOffset, inputLength};
 }

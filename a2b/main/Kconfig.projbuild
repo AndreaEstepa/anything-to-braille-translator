@@ -23,11 +23,58 @@ menu "Anything to Braille"
             Numero maximo de clientes que pueden conectarse
             al Access Point del ESP32.
 
-    config SENSOR_SAMPLE_PERIOD_MS
-        int "LDR sample period (ms)"
-        range 50 5000
-        default 250
-        help
-            Periodo entre lecturas del sensor LDR.
+    menu "Braille LED display"
+
+        config A2B_LED_DOT1_GPIO
+            int "GPIO del punto 1"
+            range 0 33
+            default 25
+            help
+                GPIO que enciende el LED del punto 1 (columna izquierda).
+
+        config A2B_LED_DOT2_GPIO
+            int "GPIO del punto 2"
+            range 0 33
+            default 26
+            help
+                GPIO que enciende el LED del punto 2 (columna izquierda).
+
+        config A2B_LED_DOT3_GPIO
+            int "GPIO del punto 3"
+            range 0 33
+            default 27
+            help
+                GPIO que enciende el LED del punto 3 (columna izquierda).
+
+        config A2B_LED_DOT4_GPIO
+            int "GPIO del punto 4"
+            range 0 33
+            default 16
+            help
+                GPIO que enciende el LED del punto 4 (columna derecha).
+
+        config A2B_LED_DOT5_GPIO
+            int "GPIO del punto 5"
+            range 0 33
+            default 17
+            help
+                GPIO que enciende el LED del punto 5 (columna derecha).
+
+        config A2B_LED_DOT6_GPIO
+            int "GPIO del punto 6"
+            range 0 33
+            default 18
+            help
+                GPIO que enciende el LED del punto 6 (columna derecha).
+
+        config A2B_CELL_INTERVAL_MS
+            int "Tiempo por celda (ms)"
+            range 100 10000
+            default 2000
+            help
+                Tiempo que se muestra cada celda Braille en los LEDs
+                y en el terminal antes de pasar a la siguiente.
+
+    endmenu
 
 endmenu

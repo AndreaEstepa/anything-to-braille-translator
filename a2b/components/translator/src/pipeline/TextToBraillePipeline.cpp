@@ -1,4 +1,4 @@
-#include "a2b/pipeline/TextToBraillePipeline.hpp"
+#include "pipeline/TextToBraillePipeline.hpp"
 
 namespace a2b {
 
@@ -10,7 +10,8 @@ PipelineResult TextToBraillePipeline::convert(
     char32_t* codePoints,
     std::size_t codePointCapacity,
     BrailleCell* cells,
-    std::size_t cellCapacity) const {
+    std::size_t cellCapacity,
+    std::size_t* cellSources) const {
     PipelineResult result{PipelineStage::Decode, std::nullopt, std::nullopt};
 
     const DecodeResult decode = encoding_.decode(input, inputLength, codePoints, codePointCapacity);
@@ -19,7 +20,7 @@ PipelineResult TextToBraillePipeline::convert(
         return result;
 
     result.stage = PipelineStage::Translate;
-    const TranslationResult translation = translator_.translate(codePoints, decode.codePointsWritten, cells, cellCapacity);
+    const TranslationResult translation = translator_.translate(codePoints, decode.codePointsWritten, cells, cellCapacity, cellSources);
     result.translationResult = translation;
     if (translation.status != TranslationStatus::Success)
         return result;
