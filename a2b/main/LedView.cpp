@@ -2,11 +2,7 @@
 
 #include "esp_log.h"
 
-namespace {
-constexpr char kLogTag[] = "leds";
-}
-
-LedView::LedView(a2b::DisplayActuator& display) : display_(display) {}
+LedView::LedView(a2b::DisplayActuator& display, const char* name) : display_(display), name_(name) {}
 
 void LedView::show(const a2b::CharacterStep& step) {
     if (step.cellCount > 0)
@@ -20,5 +16,5 @@ void LedView::clear() {
 void LedView::render(const a2b::BrailleCell& cell) {
     const a2b::DisplayStatus status = display_.render(&cell, 1);
     if (status != a2b::DisplayStatus::Success)
-        ESP_LOGW(kLogTag, "LED render failed (status=%u)", static_cast<unsigned>(status));
+        ESP_LOGW(name_, "Render failed (status=%u)", static_cast<unsigned>(status));
 }

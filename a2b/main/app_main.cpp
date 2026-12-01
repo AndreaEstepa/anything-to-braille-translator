@@ -14,6 +14,7 @@
 #include "encoding/UTF8.hpp"
 #include "GpioLedDisplay.hpp"
 #include "OledDisplay.hpp"
+#include "ServoCellDisplay.hpp"
 #include "pipeline/TextToBraillePipeline.hpp"
 #include "serialization/JSONSerializer.hpp"
 #include "translation/BasicBrailleTranslator.hpp"
@@ -46,6 +47,19 @@ a2b::GpioLedDisplay& initLeds() {
     if (leds.init() != a2b::DisplayStatus::Success)
         ESP_LOGE(kLogTag, "LED display initialization failed; continuing without the LEDs");
     return leds;
+}
+
+// One servo per column; pins and pulse range from menuconfig.
+a2b::ServoCellDisplay& initServos() {
+    static a2b::ServoCellDisplay servos({
+        .leftGpio = static_cast<gpio_num_t>(CONFIG_A2B_SERVO_LEFT_GPIO),
+        .rightGpio = static_cast<gpio_num_t>(CONFIG_A2B_SERVO_RIGHT_GPIO),
+        .minPulseUs = CONFIG_A2B_SERVO_MIN_PULSE_US,
+        .maxPulseUs = CONFIG_A2B_SERVO_MAX_PULSE_US,
+    });
+    if (servos.init() != a2b::DisplayStatus::Success)
+        ESP_LOGE(kLogTag, "Servo initialization failed; continuing without the servos");
+    return servos;
 }
 
 // Pins and panel size come from menuconfig: SSD1306 Configuration.
@@ -134,8 +148,9 @@ extern "C" void app_main(void) {
 
     static ConsoleView consoleView;
     static LedView ledView(initLeds());
+    static LedView servoView(initServos(), "servos");
     static a2b::OledDisplay& oled = initOled();
-    static a2b::CharacterView* const views[] = {&consoleView, &oled, &ledView};
+    static a2b::CharacterView* const views[] = {&consoleView, &oled, &ledView, &servoView};
 
     static const a2b::UTF8 decoder{};
     // OCR text may contain symbols without a Braille pattern: skip them.

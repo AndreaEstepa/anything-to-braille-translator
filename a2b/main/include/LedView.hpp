@@ -4,12 +4,13 @@
 #include "hardware/CharacterView.hpp"
 #include "hardware/DisplayActuator.hpp"
 
-// Shows each character on a one-cell display (the 6 LEDs). When a character
-// needs two cells, only the last one (the character itself, not the
-// capital or number indicator) fits.
+// Shows each character on a one-cell display (the 6 LEDs or the 2 servos).
+// When a character needs two cells, only the last one (the character itself,
+// not the capital or number indicator) fits.
 class LedView final : public a2b::CharacterView {
 public:
-    explicit LedView(a2b::DisplayActuator& display);
+    // name: log tag used when the display fails ("leds", "servos"...).
+    explicit LedView(a2b::DisplayActuator& display, const char* name = "leds");
 
     void show(const a2b::CharacterStep& step) override;
     void clear() override;
@@ -18,5 +19,6 @@ private:
     void render(const a2b::BrailleCell& cell);
 
     a2b::DisplayActuator& display_;
+    const char* name_;
 };
 #endif

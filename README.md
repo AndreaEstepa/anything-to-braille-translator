@@ -10,6 +10,8 @@ the output unchanged.
 - `a2b/components/translator/` contains the text-to-Braille translator.
 - `a2b/components/braille_display/` contains `GpioLedDisplay`, the 6-LED
   Braille cell driver (implements `DisplayActuator`).
+- `a2b/components/servo_display/` contains `ServoCellDisplay`, the 2-servo
+  Braille cell driver (implements `DisplayActuator`).
 - `a2b/components/wifi_sta/` contains the Wi-Fi station component.
 - `a2b/components/access_point/` contains the configuration access point,
   captive portal and web portal.
@@ -182,6 +184,21 @@ The default pins are:
 The pins and the time per cell can be changed with `idf.py menuconfig`, under
 **Anything to Braille** > **Braille LED display**. GPIO16 and GPIO17 are used
 by PSRAM on WROVER modules; choose other pins there.
+
+## Servo Braille cell
+The physical cell uses two 180-degree servos, one per column:
+- Dots 1, 2 and 3 (left column): GPIO19.
+- Dots 4, 5 and 6 (right column): GPIO23.
+
+Each column has 8 combinations. The top dot counts 1, the middle one 2 and
+the bottom one 4, and the sum selects the angle in steps of 180/7 degrees:
+`0` (no dots) is 0 degrees and `7` (all three) is 180 degrees. The servos
+show the same character as the LEDs and go back to 0 degrees at the end of
+the text.
+
+Power the servos from a separate 5 V supply and connect its ground to the
+ESP32 ground. The pins and the pulse range (500-2400 us by default) can be
+changed under **Anything to Braille** > **Braille servo cell**.
 
 ## Run on the board
 1. From `a2b/`, run `idf.py -p /dev/ttyUSB0 build flash monitor`.

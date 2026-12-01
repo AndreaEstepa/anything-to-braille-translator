@@ -17,6 +17,7 @@ idf_component_register(
         braille_core
         translator
         braille_display
+        servo_display
         oled_display
         esp_driver_uart
         nvs_flash

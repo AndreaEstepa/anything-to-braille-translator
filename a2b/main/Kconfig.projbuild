@@ -93,4 +93,36 @@ menu "Anything to Braille"
 
     endmenu
 
+    menu "Braille servo cell"
+
+        config A2B_SERVO_LEFT_GPIO
+            int "GPIO del servo de la columna izquierda (puntos 1-2-3)"
+            range 0 33
+            default 19
+            help
+                Senal PWM (50 Hz) del servo que muestra los puntos 1, 2 y 3.
+
+        config A2B_SERVO_RIGHT_GPIO
+            int "GPIO del servo de la columna derecha (puntos 4-5-6)"
+            range 0 33
+            default 23
+            help
+                Senal PWM (50 Hz) del servo que muestra los puntos 4, 5 y 6.
+
+        config A2B_SERVO_MIN_PULSE_US
+            int "Pulso minimo (us): columna sin puntos, 0 grados"
+            range 400 1500
+            default 500
+
+        config A2B_SERVO_MAX_PULSE_US
+            int "Pulso maximo (us): columna con los 3 puntos, 180 grados"
+            range 1500 2600
+            default 2400
+            help
+                Las 8 combinaciones de cada columna (punto superior = 1,
+                central = 2, inferior = 4) se reparten por igual entre el
+                pulso minimo y el maximo. Ajustalos al modelo de servo.
+
+    endmenu
+
 endmenu
