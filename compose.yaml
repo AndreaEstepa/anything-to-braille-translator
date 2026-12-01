@@ -1,7 +1,0 @@
-services:
-  esp-idf:
-    image: espressif/idf:v5.3.1
-    volumes:
-      - .:/project:rw
-      - /dev/bus/usb:/dev/bus/usb:rw # use along udev or chmod 666 to allow rw
-    working_dir: /project

@@ -1,5 +1,5 @@
 @startuml
-title Anything to Braille - translator class diagram
+title Anything to Braille - component class diagram
 
 skinparam classAttributeIconSize 0
 hide empty members
@@ -28,27 +28,6 @@ package "a2b::encoding" {
     }
 }
 
-package "a2b::pipeline" {
-    class TextToBraillePipeline {
-        -encoding : const Encoding&
-        -translator : const Translator&
-        +convert(input, inputLength, codePoints, codePointCapacity, cells, cellCapacity) : PipelineResult
-    }
-
-    class PipelineResult {
-        +stage : PipelineStage
-        +decodeResult : optional<DecodeResult>
-        +translationResult : optional<TranslationResult>
-        +succeeded() : bool
-    }
-
-    enum PipelineStage {
-        Complete
-        Decode
-        Translate
-    }
-}
-
 package "a2b::core" {
     class BrailleCell {
         -pattern : uint8_t
@@ -64,14 +43,6 @@ package "a2b::translation" {
 
     class BasicBrailleTranslator {
         +translate(input, inputLength, output, outputCapacity, sourceIndices) : TranslationResult
-    }
-
-    class BasicBraillePatterns <<header constants>> {
-        +kLetterPatterns[26] : uint8_t
-        +kDigitPatterns[10] : uint8_t
-        +kPunctuationPatterns[] : PunctuationPattern
-        +kCapitalIndicator : uint8_t
-        +kNumberIndicator : uint8_t
     }
 
     class TranslationResult {
@@ -139,11 +110,6 @@ Encoding <|.. UTF8
 Translator <|.. BasicBrailleTranslator
 Serializer <|.. JSONSerializer
 
-TextToBraillePipeline o--> Encoding : references
-TextToBraillePipeline o--> Translator : references
-TextToBraillePipeline ..> PipelineResult : returns
-TextToBraillePipeline ..> BrailleCell : writes
-
 UTF8 ..> DecodeResult : returns
 DecodeResult ..> DecodeStatus
 Translator ..> TranslationResult : returns
@@ -151,35 +117,15 @@ TranslationResult ..> TranslationStatus
 Serializer ..> SerializeResult : returns
 SerializeResult ..> SerializeStatus
 
-BasicBrailleTranslator ..> BasicBraillePatterns : looks up patterns
 Translator ..> BrailleCell : produces
 Serializer ..> BrailleCell : serializes
 DisplayActuator ..> BrailleCell : renders
 DisplayActuator ..> DisplayStatus : returns
 
-note right of BasicBraillePatterns
-  UML grouping for constexpr values in
-  the detail namespace; not an instantiable class.
-end note
-
-PipelineResult ..> PipelineStage
-PipelineResult ..> DecodeResult
-PipelineResult ..> TranslationResult
-
-AppMain ..> TextToBraillePipeline : converts input
-AppMain ..> UTF8 : creates
-AppMain ..> BasicBrailleTranslator : creates
+AppMain ..> UTF8 : decodes UTF-8
+AppMain ..> BasicBrailleTranslator : translates
 AppMain ..> JSONSerializer : serializes to JSON
 AppMain ..> "ESP-IDF log" : outputs result
-
-note right of TextToBraillePipeline
-  Decodes UTF-8 bytes into Unicode code points,
-  then translates them into BrailleCell values.
-end note
-
-note bottom of DisplayActuator
-  Interface only; not connected
-  to the current text-to-JSON flow.
 DisplayActuator <|.. GpioLedDisplay
 AppMain ..> BraillePresenter : shows cells
 BraillePresenter ..> DisplayActuator : renders one cell every 2 s

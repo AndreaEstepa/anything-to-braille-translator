@@ -5,38 +5,6 @@ output buffer; its capacity includes space for the terminating null character.
 If the buffer is too small, the result reports the required capacity and leaves
 the output unchanged.
 
-## OCR local service
-
-Directory `ocr_service/` contains an API OCR based in EasyOCR. default supported languages: spaninsh, english. The first boot downloads the model files; subsequent boots reuse them from the local cache. OCR runs on the computer's CPU, not on the ESP32.
-
-In Windows, in `ocr_service/`:
-
-```powershell
-py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8000
-```
-
-The endpoint `POST http://localhost:8000/ocr` receives a multipart image multipart in the field `file`. JSON response includes `text` recognized and `lines` with the confidence. `GET /health` active languages. Images
-from 10 MiB and 25 megapíxeles.
-
-```powershell
-curl.exe -F "file=@C:\ruta\imagen.jpg" http://localhost:8000/ocr
-```
-
-For selecting the languages:
-
-```powershell
-$env:A2B_OCR_LANGUAGES = "es,en"
-```
-
-tests exceution:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest
-```
-
 ## Repository structure
 - `a2b/` is the ESP-IDF project; run `idf.py` from this directory.
 - `a2b/components/translator/` contains the text-to-Braille translator.
