@@ -1,0 +1,202 @@
+@startuml
+title Anything to Braille - ESP32 application class diagram
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+package "a2b::input" {
+    class "app_main()" as AppMain <<composition root>>
+    class ConsoleLineReader {
+        +init() : bool
+        +readLine(output, capacity, length) : bool
+    }
+    class "TextInbox" as Inbox <<namespace>> {
+        +init() : bool
+        +submit(source, text, length, wait) : bool
+        +receive(message, wait) : bool
+        +setBusy(busy)
+    }
+    class Message <<struct>> {
+        +source : Source
+        +length : size_t
+        +text : char[]
+    }
+    enum Source {
+        Console
+        RemoteConsole
+        PcServer
+    }
+    class "PcLink" as PcLink <<namespace>> {
+        +start(onText, maxTextBytes) : bool
+        +sendStatus(status)
+        +serverAddress(address, size) : unsigned
+    }
+    class "RemoteConsole" as RemoteConsole <<namespace>>
+}
+
+package "a2b::output" {
+    class BrailleOutput {
+        +show(text, length)
+        -pipeline_ : TextToBraillePipeline&
+        -serializer_ : Serializer&
+        -presenter_ : BraillePresenter&
+    }
+
+    class BraillePresenter {
+        +present(codePoints, cells, cellSources, cellCount)
+        -views_ : CharacterView*[]
+        -viewCount_ : size_t
+        -cellIntervalMs_ : uint32_t
+    }
+}
+
+package "a2b::pipeline" {
+    class TextToBraillePipeline {
+        +convert(input, inputLength, codePoints, codePointCapacity, cells, cellCapacity, cellSources) : PipelineResult
+        -encoding_ : Encoding&
+        -translator_ : Translator&
+    }
+    class PipelineResult {
+        +stage : PipelineStage
+        +decodeResult : optional<DecodeResult>
+        +translationResult : optional<TranslationResult>
+        +succeeded() : bool
+    }
+    enum PipelineStage {
+        Complete
+        Decode
+        Translate
+    }
+}
+
+package "a2b::encoding" {
+    interface Encoding {
+        +decode(input, inputLength, output, outputCapacity) : DecodeResult
+    }
+    class UTF8
+    class DecodeResult {
+        +status : DecodeStatus
+        +bytesConsumed : size_t
+        +codePointsWritten : size_t
+        +errorOffset : size_t
+    }
+    enum DecodeStatus {
+        Success
+        InvalidArgument
+        InvalidUtf8
+        OutputTooSmall
+    }
+}
+
+package "a2b::translation" {
+    interface Translator {
+        +translate(input, inputLength, output, outputCapacity, sourceIndices) : TranslationResult
+    }
+    class BasicBrailleTranslator {
+        -skipUnsupported_ : bool
+    }
+    class TranslationResult {
+        +status : TranslationStatus
+        +codePointsConsumed : size_t
+        +cellsWritten : size_t
+        +errorOffset : size_t
+        +skippedCharacters : size_t
+    }
+    enum TranslationStatus {
+        Success
+        InvalidArgument
+        UnsupportedCharacter
+        OutputTooSmall
+    }
+}
+
+package "a2b::serialization" {
+    interface Serializer {
+        +serialize(cells, cellCount, output, outputCapacity) : SerializeResult
+    }
+    class JSONSerializer
+    class SerializeResult {
+        +status : SerializeStatus
+        +bytesWritten : size_t
+        +requiredCapacity : size_t
+    }
+    enum SerializeStatus {
+        Success
+        InvalidArgument
+        OutputTooSmall
+        SizeOverflow
+    }
+}
+
+package "a2b::core and hardware" {
+    class BrailleCell {
+        -pattern_ : uint8_t
+        +pattern() : uint8_t
+        +dotIsRaised(dot) : bool
+    }
+    interface CharacterView {
+        +show(step)
+        +clear()
+    }
+    class CharacterStep <<struct>> {
+        +source : char32_t
+        +cells : BrailleCell*
+        +cellCount : size_t
+        +position : size_t
+        +total : size_t
+    }
+    interface DisplayActuator {
+        +render(cells, cellCount) : DisplayStatus
+    }
+    class ConsoleView
+    class OledDisplay
+    class LedView
+    class GpioLedDisplay
+    class ServoCellDisplay
+}
+
+AppMain ..> ConsoleLineReader : reads console input
+AppMain ..> Inbox : queues / receives text
+AppMain ..> PcLink : receives PC text, reports status
+AppMain ..> RemoteConsole : receives remote lines
+Inbox "1" *-- "0..*" Message : queue
+Message ..> Source
+ConsoleLineReader ..> Inbox : submit
+PcLink ..> Inbox : submit
+RemoteConsole ..> Inbox : submit
+Inbox ..> AppMain : next message
+AppMain --> BrailleOutput : show(message)
+
+BrailleOutput --> TextToBraillePipeline
+BrailleOutput --> Serializer
+BrailleOutput --> BraillePresenter
+TextToBraillePipeline --> Encoding
+TextToBraillePipeline --> Translator
+PipelineResult ..> PipelineStage
+PipelineResult ..> DecodeResult
+PipelineResult ..> TranslationResult
+Encoding <|.. UTF8
+Translator <|.. BasicBrailleTranslator
+Serializer <|.. JSONSerializer
+DecodeResult ..> DecodeStatus
+TranslationResult ..> TranslationStatus
+SerializeResult ..> SerializeStatus
+Translator ..> BrailleCell : produces
+Serializer ..> BrailleCell : serializes
+BraillePresenter ..> CharacterView : presents steps on
+BraillePresenter ..> CharacterStep : creates
+CharacterStep ..> BrailleCell
+CharacterView <|.. ConsoleView
+CharacterView <|.. OledDisplay
+CharacterView <|.. LedView
+LedView --> DisplayActuator : renders one cell
+DisplayActuator <|.. GpioLedDisplay
+DisplayActuator <|.. ServoCellDisplay
+
+note right of BrailleOutput
+  The application configures BasicBrailleTranslator
+  to skip unsupported OCR characters.
+  JSON is logged; the presenter displays the cells.
+end note
+@enduml

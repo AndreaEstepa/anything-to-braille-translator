@@ -1,0 +1,142 @@
+@startuml
+title Anything to Braille - OCR service class diagram
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+package "ocr_service.main (FastAPI)" {
+    class "main.py" as ApiModule <<module>> {
+        +health()
+        +recognize_text(file)
+        +recognize_and_send(file)
+        +send_text(request)
+        +devices()
+        +device_socket(websocket)
+        +index()
+        -_recognize_upload(file)
+    }
+
+    class OcrLine {
+        +text : str
+        +confidence : float
+    }
+
+    class OcrResponse {
+        +text : str
+        +lines : List<OcrLine>
+    }
+
+    class OcrSendResponse
+
+    class SendRequest {
+        +text : str
+    }
+
+    class SendResponse {
+        +sent_to : int
+    }
+
+    class DeviceInfo {
+        +address : str
+        +status : str
+        +pending_messages : int
+    }
+
+    class DevicesResponse {
+        +connected : int
+        +devices : List<DeviceInfo>
+    }
+
+    class HealthResponse {
+        +status : str
+        +model : str
+        +languages : List[str]
+    }
+}
+
+package "ocr_service.ocr_engine" {
+    class "ocr_engine.py" as OcrEngine <<module>> {
+        +get_languages()
+        +create_reader(languages)
+        +decode_image(image_bytes)
+        +read_text(reader, lock, image)
+        +orientations_to_try(image)
+        +deskew_image(image)
+        +group_into_lines(detections)
+    }
+
+    class InvalidImage <<exception>>
+    class ImageTooLarge <<exception>>
+    class "EasyOCR Reader" as Reader <<external>>
+}
+
+package "ocr_service.device_hub" {
+    class DeviceHub {
+        +connect(websocket) : Device
+        +disconnect(device)
+        +handle_message(device, message)
+        +send_text(text) : int
+        +summary() : List
+        -_flush(device)
+    }
+
+    class Device <<dataclass>> {
+        +websocket : WebSocket
+        +address : str
+        +status : str
+        +pending : Deque[str]
+    }
+
+    class "device_hub.py" as HubModule <<module>> {
+        +split_text(text, max_bytes) : List[str]
+    }
+}
+
+package "ocr_service.discovery" {
+    class Announcer {
+        +start()
+        +stop()
+        -_watch_network()
+        -_restart(fingerprint)
+        -_close()
+    }
+
+    class "discovery.py" as DiscoveryModule <<module>> {
+        +network_fingerprint()
+        +get_local_ip()
+        +web_url(ip, port)
+    }
+}
+
+OcrSendResponse --|> OcrResponse
+OcrResponse "1" o-- "0..*" OcrLine : lines
+DevicesResponse "1" o-- "0..*" DeviceInfo : devices
+
+ApiModule ..> OcrEngine : validates and recognizes uploads
+ApiModule ..> OcrResponse : returns
+ApiModule ..> OcrSendResponse : returns
+ApiModule ..> SendRequest : accepts
+ApiModule ..> SendResponse : returns
+ApiModule ..> DevicesResponse : returns
+ApiModule ..> HealthResponse : returns
+ApiModule --> DeviceHub : owns in app state
+ApiModule --> Announcer : starts / stops
+OcrEngine ..> Reader : creates and calls
+OcrEngine ..> InvalidImage : raises
+OcrEngine ..> ImageTooLarge : raises
+DeviceHub "1" *-- "0..*" Device : connected devices
+DeviceHub ..> HubModule : splits outgoing text
+DiscoveryModule ..> Announcer : configures service
+
+note right of OcrEngine
+  Decodes and normalizes images, tries likely
+  orientations, deskews, calls EasyOCR, then
+  groups detections into ordered lines.
+end note
+
+note bottom of DeviceHub
+  Each device has its own pending queue.
+  READY advances the queue; BUSY pauses it.
+end note
+@enduml
