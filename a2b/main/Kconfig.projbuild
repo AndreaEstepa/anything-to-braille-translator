@@ -169,6 +169,6 @@ menu "Anything to Braille"
             serie) en este tiempo, se apagan la OLED, los LEDs y los servos
             y el ESP32 entra en light sleep automatico. El Wi-Fi sigue
             conectado, asi que cualquier texto lo despierta. Desde el monitor
-            serie, la primera tecla solo despierta la placa y se pierde.
+            serie, las teclas pulsadas mientras despierta pueden perderse.
 
 endmenu

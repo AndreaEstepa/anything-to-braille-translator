@@ -218,8 +218,11 @@ attribute name can be changed under **Anything to Braille** >
 The firmware version is `PROJECT_VER` in `a2b/CMakeLists.txt` and is
 printed at boot. To publish a new version:
 1. Increase `PROJECT_VER` (for example `1.1`) and run `idf.py build`.
-2. Upload `build/anything_to_braille.bin` to an HTTPS address, for example
-   as a GitHub release asset.
+2. Upload `build/anything_to_braille.bin` to an HTTPS address. We keep
+   them in `ota_bins/` on `main`; use the raw address of the file, e.g.
+   `https://raw.githubusercontent.com/AndreaEstepa/anything-to-braille-translator/main/ota_bins/v1.1/anything_to_braille_v1_1.bin`.
+   The `github.com/.../tree/...` and `.../blob/...` pages do not work: they
+   are web pages, not the file.
 3. In ThingsBoard, set the shared attribute `fw_url` of the device to that
    address.
 
@@ -234,8 +237,8 @@ by itself when:
 - A text arrives from the phone or the PC server.
 - A line arrives from the serial monitor over Wi-Fi.
 - The `frase` attribute changes in ThingsBoard.
-- A key is pressed in the serial monitor. That first key only wakes the
-  board up and is lost, so type the line again after it wakes.
+- A key is pressed in the serial monitor. The keys typed while it wakes
+  up may be lost, so check the line before pressing Enter.
 
 The time can be changed under **Anything to Braille** >
 **Segundos sin actividad antes del light sleep**.

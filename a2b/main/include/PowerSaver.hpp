@@ -8,8 +8,8 @@
 // connected (modem sleep), so the board wakes up on its own when:
 //
 //   - a text arrives from the PC server (phone web page) or the Wi-Fi monitor,
-//   - a key is pressed in the serial monitor (that first key is lost: it only
-//     wakes the board up).
+//   - a key is pressed in the serial monitor (the keys typed while it wakes
+//     up may be lost).
 //
 // Turning the displays off is up to the caller (see app_main).
 namespace PowerSaver {
