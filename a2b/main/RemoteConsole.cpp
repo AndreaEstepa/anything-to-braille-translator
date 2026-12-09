@@ -1,6 +1,7 @@
 #include "RemoteConsole.hpp"
 
 #include "ConsoleOutput.hpp"
+#include "LineEditor.hpp"
 
 #include <cstdarg>
 #include <cstdio>
@@ -78,60 +79,37 @@ bool sendAll(int sock, const char* data, std::size_t length) {
     return true;
 }
 
-// Typed input: CR, LF or CRLF end a line; backspace edits; escape sequences
-// (arrows...) are dropped. Clients that send a whole line at once (nc) echo
-// it themselves; character-by-character clients (idf.py monitor) get an echo.
-class LineEditor {
-public:
-    void reset() {
-        length_ = 0;
-        lastWasCr_ = false;
-        escape_ = 0;
-    }
-
-    void feed(int sock, const char* data, std::size_t count) {
-        const bool echo = count == 1;
-        for (std::size_t i = 0; i < count; ++i) {
-            const unsigned char c = static_cast<unsigned char>(data[i]);
-            if (escape_ == 1) { escape_ = (c == '[' || c == 'O') ? 2 : 0; continue; }
-            if (escape_ == 2) { if (c >= 0x40 && c <= 0x7E) escape_ = 0; continue; }
-            if (c == 0x1B) { escape_ = 1; continue; }
-
-            if (c == '\n' && lastWasCr_) { lastWasCr_ = false; continue; }
-            lastWasCr_ = c == '\r';
-            if (c == '\r' || c == '\n') {
-                if (echo)
-                    sendAll(sock, "\r\n", 2);
-                buffer_[length_] = '\0';
-                if (s_onLine != nullptr)
-                    s_onLine(buffer_, length_);
-                length_ = 0;
-                continue;
-            }
-            if (c == 0x08 || c == 0x7F) {
-                if (length_ > 0) {
-                    do {
-                        --length_;
-                    } while (length_ > 0 && (static_cast<unsigned char>(buffer_[length_]) & 0xC0) == 0x80);
-                    if (echo)
-                        sendAll(sock, "\b \b", 3);
-                }
-                continue;
-            }
-            if (c < 0x20 || length_ + 1 >= sizeof(buffer_))
-                continue;
-            buffer_[length_++] = static_cast<char>(c);
+// Typed input (editing rules: LineEditor). Clients that send a whole line at
+// once (nc) echo it themselves; character-by-character clients (idf.py
+// monitor) get an echo.
+void feedTypedInput(LineEditor& editor, int sock, const char* data, std::size_t count) {
+    const bool echo = count == 1;
+    for (std::size_t i = 0; i < count; ++i) {
+        switch (editor.feed(static_cast<unsigned char>(data[i]))) {
+        case LineEditor::Event::None:
+            break;
+        case LineEditor::Event::Echo:
             if (echo)
-                sendAll(sock, reinterpret_cast<const char*>(&c), 1);
+                sendAll(sock, &data[i], 1);
+            break;
+        case LineEditor::Event::Erase:
+            if (echo)
+                sendAll(sock, "\b \b", 3);
+            break;
+        case LineEditor::Event::Line:
+            if (echo)
+                sendAll(sock, "\r\n", 2);
+            if (s_onLine != nullptr)
+                s_onLine(editor.line(), editor.length());
+            break;
+        case LineEditor::Event::LineTooLong:
+            if (echo)
+                sendAll(sock, "\r\n", 2);
+            ESP_LOGE(kLogTag, "%s", LineEditor::kTooLongMessage);
+            break;
         }
     }
-
-private:
-    char buffer_[129];
-    std::size_t length_ = 0;
-    bool lastWasCr_ = false;
-    int escape_ = 0;
-};
+}
 
 int openListener(std::uint16_t port) {
     const int sock = socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
@@ -226,7 +204,7 @@ void serverTask(void*) {
                 client = -1;
                 continue;
             }
-            editor.feed(client, chunk, static_cast<std::size_t>(received));
+            feedTypedInput(editor, client, chunk, static_cast<std::size_t>(received));
         }
 
         if (client >= 0) {

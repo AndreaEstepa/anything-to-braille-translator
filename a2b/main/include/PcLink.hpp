@@ -4,7 +4,7 @@
 #include <cstddef>
 
 // WebSocket link with the PC server (ocr_service). Finds the server by mDNS
-// (ServerDiscovery) or uses CONFIG_A2B_WS_URI, keeps the connection alive and
+// (ServerDiscovery) or uses a fallback URI, keeps the connection alive and
 // looks the server up again when it is lost (e.g. new DHCP address).
 //
 // Protocol: the server sends texts to show; the board answers "BUSY" when it
@@ -17,7 +17,9 @@ using TextHandler = void (*)(const char* text, std::size_t length);
 
 // Starts the link in its own task. Call once Wi-Fi is connected and mDNS is
 // started (ServerDiscovery::init()). maxTextBytes: longer messages are dropped.
-bool start(TextHandler onText, std::size_t maxTextBytes);
+// fallbackUri ("ws://192.168.1.37:8000/ws"): tried when mDNS finds nothing;
+// it must live for the whole program (e.g. a menuconfig value).
+bool start(TextHandler onText, std::size_t maxTextBytes, const char* fallbackUri);
 
 // Sends a status ("BUSY"/"READY") if connected; otherwise does nothing.
 void sendStatus(const char* status);

@@ -13,6 +13,8 @@ class DisplayActuator {
 public:
     virtual ~DisplayActuator() = default;
     virtual DisplayStatus render(const BrailleCell* cells, std::size_t cellCount) = 0;
+    // Power saving: stops driving the display until the next render().
+    virtual void sleep() {}
 };
 }
 #endif

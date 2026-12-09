@@ -18,7 +18,7 @@ public:
         gpio_num_t leftGpio;     // dots 1-2-3
         gpio_num_t rightGpio;    // dots 4-5-6
         std::uint32_t minPulseUs; // column value 0 (0 degrees)
-        std::uint32_t maxPulseUs; // column value 7 (180 degrees)
+        std::uint32_t maxPulseUs; // column value 7 (154 degrees on the wheels)
     };
 
     static constexpr std::uint8_t kColumnValues = 8;
@@ -27,6 +27,10 @@ public:
 
     DisplayStatus init();
     DisplayStatus render(const BrailleCell* cells, std::size_t cellCount) override;
+
+    // Stops the pulses so the servos stop holding their position (power
+    // saving, light sleep); the next render() starts them again.
+    void sleep() override;
 
     // Column value (0-7) to servo pulse width; public so it can be tested.
     std::uint32_t pulseForColumn(std::uint8_t columnValue) const;

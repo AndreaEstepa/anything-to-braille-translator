@@ -115,14 +115,60 @@ menu "Anything to Braille"
             default 500
 
         config A2B_SERVO_MAX_PULSE_US
-            int "Pulso maximo (us): columna con los 3 puntos, 180 grados"
+            int "Pulso maximo (us): columna con los 3 puntos, 154 grados"
             range 1500 2600
-            default 2400
+            default 2126
             help
                 Las 8 combinaciones de cada columna (punto superior = 1,
                 central = 2, inferior = 4) se reparten por igual entre el
-                pulso minimo y el maximo. Ajustalos al modelo de servo.
+                pulso minimo y el maximo. Las ruedas impresas tienen un
+                sector cada 22 grados (sector 7 = 154 grados); con un SG90
+                (500-2400 us para 0-180 grados) eso es 500-2126 us. El
+                sector 4 (88 grados) tiene una marca para calibrar.
 
     endmenu
+
+    menu "ThingsBoard"
+
+        config A2B_TB_SERVER
+            string "Servidor de ThingsBoard"
+            default "https://eu.thingsboard.cloud"
+            help
+                Direccion HTTPS del servidor, sin "/" al final.
+
+        config A2B_TB_TOKEN
+            string "Access token del dispositivo"
+            default "sGrsLtKV0ckft1IMTmyb"
+            help
+                Token del dispositivo en ThingsBoard. Vacio desactiva la
+                recepcion de frases desde ThingsBoard.
+
+        config A2B_TB_ATTRIBUTE
+            string "Atributo compartido con la frase"
+            default "frase"
+            help
+                Cada vez que cambia este atributo compartido del
+                dispositivo, el ESP32 muestra su valor en braille.
+
+        config A2B_TB_OTA_ATTRIBUTE
+            string "Atributo compartido con la URL del firmware (OTA)"
+            default "fw_url"
+            help
+                Cada vez que cambia este atributo compartido, el ESP32
+                descarga el .bin de esa URL (HTTPS), lo instala y se
+                reinicia. El valor que ya tiene al arrancar se ignora.
+
+    endmenu
+
+    config A2B_SLEEP_TIMEOUT_S
+        int "Segundos sin actividad antes del light sleep"
+        range 5 3600
+        default 30
+        help
+            Si no llega ningun texto (movil, monitor por Wi-Fi o monitor
+            serie) en este tiempo, se apagan la OLED, los LEDs y los servos
+            y el ESP32 entra en light sleep automatico. El Wi-Fi sigue
+            conectado, asi que cualquier texto lo despierta. Desde el monitor
+            serie, la primera tecla solo despierta la placa y se pierde.
 
 endmenu

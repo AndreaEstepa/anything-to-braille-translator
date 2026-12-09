@@ -186,19 +186,59 @@ The pins and the time per cell can be changed with `idf.py menuconfig`, under
 by PSRAM on WROVER modules; choose other pins there.
 
 ## Servo Braille cell
-The physical cell uses two 180-degree servos, one per column:
+The physical cell uses two 180-degree servos, one per column, each turning
+a printed wheel:
 - Dots 1, 2 and 3 (left column): GPIO19.
 - Dots 4, 5 and 6 (right column): GPIO23.
 
 Each column has 8 combinations. The top dot counts 1, the middle one 2 and
-the bottom one 4, and the sum selects the angle in steps of 180/7 degrees:
-`0` (no dots) is 0 degrees and `7` (all three) is 180 degrees. The servos
-show the same character as the LEDs and go back to 0 degrees at the end of
-the text.
+the bottom one 4, and the sum selects the sector of the wheel. The sectors
+are 22 degrees apart: `0` (no dots) is 0 degrees and `7` (all three) is 154
+degrees. Sector `4` (88 degrees) has a mark to check the calibration. The
+servos show the same character as the LEDs and go back to 0 degrees at the
+end of the text.
 
 Power the servos from a separate 5 V supply and connect its ground to the
-ESP32 ground. The pins and the pulse range (500-2400 us by default) can be
+ESP32 ground. The pins and the pulse range (500-2126 us by default) can be
 changed under **Anything to Braille** > **Braille servo cell**.
+
+## Texts from ThingsBoard
+The board also shows the shared attribute `frase` of its ThingsBoard device:
+1. Open the device in ThingsBoard and go to **Attributes** >
+   **Shared attributes**.
+2. Add or edit `frase` (string) with the text to show.
+
+The board waits for changes over HTTPS, so the text is shown as soon as it
+is saved, even if the board was sleeping. The value it already has when the
+board starts is not shown again. The server, the access token and the
+attribute name can be changed under **Anything to Braille** >
+**ThingsBoard**; an empty token turns this feature off.
+
+## Firmware updates (OTA)
+The firmware version is `PROJECT_VER` in `a2b/CMakeLists.txt` and is
+printed at boot. To publish a new version:
+1. Increase `PROJECT_VER` (for example `1.1`) and run `idf.py build`.
+2. Upload `build/anything_to_braille.bin` to an HTTPS address, for example
+   as a GitHub release asset.
+3. In ThingsBoard, set the shared attribute `fw_url` of the device to that
+   address.
+
+The board downloads the file, installs it in the other OTA partition and
+restarts. The value `fw_url` already has when the board starts is ignored,
+so change it while the board is running.
+
+## Power saving
+After 30 seconds without input, the board turns off the OLED, the LEDs and
+the servos and goes into light sleep. Wi-Fi stays connected, so it wakes up
+by itself when:
+- A text arrives from the phone or the PC server.
+- A line arrives from the serial monitor over Wi-Fi.
+- The `frase` attribute changes in ThingsBoard.
+- A key is pressed in the serial monitor. That first key only wakes the
+  board up and is lost, so type the line again after it wakes.
+
+The time can be changed under **Anything to Braille** >
+**Segundos sin actividad antes del light sleep**.
 
 ## Run on the board
 1. From `a2b/`, run `idf.py -p /dev/ttyUSB0 build flash monitor`.

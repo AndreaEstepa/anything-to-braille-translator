@@ -3,7 +3,9 @@ idf_component_register(
         "app_main.cpp"
         "BraillePresenter.cpp"
         "ConsoleView.cpp"
-        "LedView.cpp"
+        "CellView.cpp"
+        "Displays.cpp"
+        "LineEditor.cpp"
         "ConsoleLineReader.cpp"
         "ServerDiscovery.cpp"
         "RemoteConsole.cpp"
@@ -12,6 +14,8 @@ idf_component_register(
         "PcLink.cpp"
         "Network.cpp"
         "BrailleOutput.cpp"
+        "PowerSaver.cpp"
+        "ThingsBoardLink.cpp"
     INCLUDE_DIRS "include"
     REQUIRES
         braille_core
@@ -20,6 +24,12 @@ idf_component_register(
         servo_display
         oled_display
         esp_driver_uart
+        esp_pm
+        esp_http_client
+        mbedtls
+        json
+        ota_handler
+        esp_app_format
         nvs_flash
         wifi_sta
         access_point

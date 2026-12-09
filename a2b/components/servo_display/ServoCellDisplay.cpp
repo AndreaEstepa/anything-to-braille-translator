@@ -68,6 +68,13 @@ DisplayStatus ServoCellDisplay::render(const BrailleCell* cells, std::size_t cel
     return setPulse(kRightChannel, pulseForColumn((pattern >> 3) & 0x07));
 }
 
+void ServoCellDisplay::sleep() {
+    if (!initialized_)
+        return;
+    ledc_stop(kSpeedMode, kLeftChannel, 0);
+    ledc_stop(kSpeedMode, kRightChannel, 0);
+}
+
 std::uint32_t ServoCellDisplay::pulseForColumn(std::uint8_t columnValue) const {
     if (columnValue >= kColumnValues)
         columnValue = kColumnValues - 1;
