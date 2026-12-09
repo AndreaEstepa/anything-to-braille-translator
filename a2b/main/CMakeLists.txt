@@ -24,6 +24,7 @@ idf_component_register(
         wifi_sta
         access_point
         storage
+        ota_handler
         esp_wifi
         esp_event
         esp_netif

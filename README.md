@@ -175,6 +175,40 @@ nc a2b.local 3333                             # without ESP-IDF
 - A crash (panic) cannot be seen over Wi-Fi, and flashing still needs USB
   (or OTA).
 
+## Update firmware over the air (OTA)
+At startup, the ESP32 checks the latest GitHub Release. If its `vMAJOR.MINOR.PATCH`
+tag is newer than the running firmware, it downloads `anything_to_braille.bin`
+over HTTPS, installs it in the inactive OTA partition, and reboots. The running
+firmware version is embedded from `a2b/version.txt`; tagged release builds use
+the release tag as their version.
+
+The check can also be started manually from the serial console or remote
+monitor:
+
+```
+ota
+```
+
+To publish a firmware update, push a `vMAJOR.MINOR.PATCH` tag to GitHub. The
+`Firmware Release` workflow builds the ESP32 firmware and attaches
+`anything_to_braille.bin` to that GitHub Release. The repository must be public
+so the device can access the unauthenticated GitHub Releases API and binary;
+never embed a GitHub access token in the firmware.
+
+For example, after pushing the firmware changes to `dev/ota`, create and push
+a release tag with:
+
+```
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The OTA check uses the repository's latest published Release and only updates
+when its semantic version is newer. HTTPS certificates are verified using the
+ESP-IDF certificate bundle. If GitHub is unreachable or the release has no
+firmware asset, the current firmware continues running. Two OTA app partitions
+are required; the command input limit remains 128 bytes.
+
 ## LED Braille cell
 Each dot is driven by one GPIO through a 220-330 ohm resistor (active high).
 The default pins are:

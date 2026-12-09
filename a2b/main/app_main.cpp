@@ -6,7 +6,9 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <iterator>
+#include <atomic>
 #include "esp_log.h"
 #include "sdkconfig.h"
 #include "freertos/FreeRTOS.h"
@@ -29,10 +31,79 @@
 #include "RemoteConsole.hpp"
 #include "ServerDiscovery.hpp"
 #include "TextInbox.hpp"
+#include "ota_handler.hpp"
 
 namespace {
 constexpr char kLogTag[] = "a2b";
 static_assert(BrailleOutput::kMaxTextBytes >= TextInbox::kMaxMessageBytes, "BrailleOutput must fit any queued text");
+std::atomic<bool> s_otaInProgress{false};
+
+void otaTask(void* arg) {
+    auto* firmwareUrl = static_cast<char*>(arg);
+    if (firmwareUrl == nullptr) {
+        OtaHandler::checkForUpdate();
+    } else {
+        OtaHandler::update(firmwareUrl);
+        std::free(firmwareUrl);
+    }
+    s_otaInProgress.store(false);
+    vTaskDelete(nullptr);
+}
+
+bool startOtaTask(const char* firmwareUrl) {
+    bool expected = false;
+    if (!s_otaInProgress.compare_exchange_strong(expected, true)) {
+        ESP_LOGW(kLogTag, "Ya hay una comprobacion/actualizacion OTA en curso");
+        return false;
+    }
+
+    char* firmwareUrlCopy = nullptr;
+    if (firmwareUrl != nullptr) {
+        const std::size_t urlLength = std::strlen(firmwareUrl);
+        firmwareUrlCopy = static_cast<char*>(std::malloc(urlLength + 1));
+        if (firmwareUrlCopy == nullptr) {
+            s_otaInProgress.store(false);
+            ESP_LOGE(kLogTag, "No hay memoria para iniciar la actualizacion OTA");
+            return false;
+        }
+        std::memcpy(firmwareUrlCopy, firmwareUrl, urlLength + 1);
+    }
+
+    if (xTaskCreate(otaTask, "a2b_ota", 8192, firmwareUrlCopy, 5, nullptr) != pdPASS) {
+        std::free(firmwareUrlCopy);
+        s_otaInProgress.store(false);
+        ESP_LOGE(kLogTag, "No se pudo crear la tarea OTA");
+        return false;
+    }
+    return true;
+}
+
+bool handleOtaCommand(const char* line, std::size_t length) {
+    if (length < 3 || std::memcmp(line, "ota", 3) != 0 || (length > 3 && line[3] != ' '))
+        return false;
+
+    std::size_t urlStart = 3;
+    while (urlStart < length && line[urlStart] == ' ')
+        ++urlStart;
+    if (urlStart == length) {
+        ESP_LOGI(kLogTag, "Consultando si hay una version nueva en GitHub...");
+        startOtaTask(nullptr);
+        return true;
+    }
+
+    if (length - urlStart == 5 && std::memcmp(line + urlStart, "check", 5) == 0) {
+        ESP_LOGI(kLogTag, "Consultando si hay una version nueva en GitHub...");
+        startOtaTask(nullptr);
+    } else {
+        startOtaTask(line + urlStart);
+    }
+    return true;
+}
+
+void handleInputLine(TextInbox::Source source, const char* line, std::size_t length) {
+    if (!handleOtaCommand(line, length))
+        TextInbox::submit(source, line, length, pdMS_TO_TICKS(100));
+}
 
 // Each display is optional: if one fails to start, the others keep working.
 a2b::GpioLedDisplay& initLeds() {
@@ -96,12 +167,12 @@ void consoleTask(void* arg) {
             ESP_LOGE(kLogTag, "Input line exceeds %u UTF-8 bytes", static_cast<unsigned>(TextInbox::kMaxLineBytes));
             continue;
         }
-        TextInbox::submit(TextInbox::Source::Console, line, length, pdMS_TO_TICKS(100));
+        handleInputLine(TextInbox::Source::Console, line, length);
     }
 }
 
 void onRemoteLine(const char* line, std::size_t length) {
-    TextInbox::submit(TextInbox::Source::RemoteConsole, line, length, pdMS_TO_TICKS(100));
+    handleInputLine(TextInbox::Source::RemoteConsole, line, length);
 }
 
 // Called from the WebSocket task: never block it.
@@ -164,6 +235,8 @@ extern "C" void app_main(void) {
     RemoteConsole::start(CONFIG_A2B_REMOTE_CONSOLE_PORT, onRemoteLine);
     PcLink::start(onPcText, TextInbox::kMaxMessageBytes);
     xTaskCreate(consoleTask, "a2b_console", 4096, &console, 5, nullptr);
+    ESP_LOGI(kLogTag, "Comprobando actualizaciones OTA en GitHub...");
+    startOtaTask(nullptr);
 
     static TextInbox::Message message;
     unsigned shownServerVersion = ~0u;
