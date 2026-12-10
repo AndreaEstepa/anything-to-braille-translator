@@ -65,13 +65,13 @@ void onThingsBoardText(const char* text, std::size_t length) {
     TextInbox::submit(TextInbox::Source::ThingsBoard, text, length, pdMS_TO_TICKS(1000));
 }
 
-// New firmware URL from ThingsBoard: download it and restart into it. On
-// success OtaHandler::update() does not return.
+// Firmware URL from ThingsBoard (at boot or when it changes): if it is
+// another version, download it and restart into it. On success
+// OtaHandler::update() does not return.
 void onFirmwareUrl(const char* url) {
-    ESP_LOGI(kLogTag, "OTA desde la version %s", esp_app_get_description()->version);
     PowerSaver::keepAwake(true);
     if (!OtaHandler::update(url))
-        ESP_LOGE(kLogTag, "OTA fallida: se sigue con la version %s", esp_app_get_description()->version);
+        ESP_LOGI(kLogTag, "Se sigue con la version %s", esp_app_get_description()->version);
     PowerSaver::keepAwake(false);
 }
 

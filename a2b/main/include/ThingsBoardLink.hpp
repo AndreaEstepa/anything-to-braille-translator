@@ -10,9 +10,9 @@
 //   - textAttribute ("frase"): text to show in Braille.
 //   - firmwareAttribute ("fw_url"): URL of a new firmware (OTA).
 //
-// The values the attributes already have when the board starts are ignored
-// (the text would be repeated, and the firmware installed again, after every
-// reset); only later changes are handled.
+// The text the attribute already has when the board starts is ignored (it
+// would be repeated after every reset). The firmware URL is checked at start
+// too: it is only installed if its version differs from the running one.
 namespace ThingsBoardLink {
 
 // The strings must live for the whole program (e.g. menuconfig values).

@@ -226,9 +226,10 @@ printed at boot. To publish a new version:
 3. In ThingsBoard, set the shared attribute `fw_url` of the device to that
    address.
 
-The board downloads the file, installs it in the other OTA partition and
-restarts. The value `fw_url` already has when the board starts is ignored,
-so change it while the board is running.
+The board checks `fw_url` at boot and every time it changes. If the version
+of that file is different from the running one, the board downloads it,
+installs it in the other OTA partition and restarts. If it is the same
+version, nothing is downloaded.
 
 ## Power saving
 After 30 seconds without input, the board turns off the OLED, the LEDs and

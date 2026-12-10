@@ -10,4 +10,5 @@ idf_component_register(
         esp_http_client
         mbedtls
         esp_system
+        esp_app_format
 )

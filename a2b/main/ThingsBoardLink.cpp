@@ -111,9 +111,10 @@ bool remember(const char* value, char* last, std::size_t capacity, bool& haveLas
     return changed && length > 0;
 }
 
-// Parses s_body and handles the attributes present. `act` = false only
-// remembers the values (start-up read).
-void handleBody(bool act) {
+// Parses s_body and handles the attributes present. `showText` = false only
+// remembers the text (start-up read). The firmware URL is always handled:
+// OtaHandler::update() does nothing if that version is already installed.
+void handleBody(bool showText) {
     cJSON* root = cJSON_Parse(s_body);
     if (root == nullptr) {
         if (s_bodyLength > 0)
@@ -121,22 +122,22 @@ void handleBody(bool act) {
         return;
     }
     const char* text = findAttribute(root, s_config.textAttribute);
-    if (text != nullptr && remember(text, s_lastText, s_config.maxTextBytes + 1, s_haveLastText, "Frase") && act) {
+    if (text != nullptr && remember(text, s_lastText, s_config.maxTextBytes + 1, s_haveLastText, "Frase") && showText) {
         ESP_LOGI(kLogTag, "Frase recibida: %s", text);
         s_onText(text, std::strlen(text));
     }
     const char* url = findAttribute(root, s_config.firmwareAttribute);
     const bool newUrl = url != nullptr && remember(url, s_lastUrl, sizeof(s_lastUrl), s_haveLastUrl, "URL");
     cJSON_Delete(root); // before the OTA: it may take long and restart
-    if (newUrl && act) {
-        ESP_LOGI(kLogTag, "Nuevo firmware: %s", s_lastUrl);
+    if (newUrl) {
+        ESP_LOGI(kLogTag, "Firmware en %s: %s", s_config.firmwareAttribute, s_lastUrl);
         s_onFirmwareUrl(s_lastUrl);
     }
 }
 
-// Reads the current values. Used at start (act = false) and after an error,
-// in case an attribute changed while the long poll was not running.
-bool readCurrentValues(bool act) {
+// Reads the current values. Used at start (showText = false) and after an
+// error, in case an attribute changed while the long poll was not running.
+bool readCurrentValues(bool showText) {
     static char url[256];
     std::snprintf(url, sizeof(url), "%s/api/v1/%s/attributes?sharedKeys=%s,%s", s_config.server, s_config.token,
                   s_config.textAttribute, s_config.firmwareAttribute);
@@ -146,7 +147,7 @@ bool readCurrentValues(bool act) {
             ESP_LOGW(kLogTag, "Lectura del atributo: HTTP %d", status);
         return false;
     }
-    handleBody(act);
+    handleBody(showText);
     return true;
 }
 
