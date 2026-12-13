@@ -194,9 +194,13 @@ a printed wheel:
 Each column has 8 combinations. The top dot counts 1, the middle one 2 and
 the bottom one 4, and the sum selects the sector of the wheel. The sectors
 are 22 degrees apart: `0` (no dots) is 0 degrees and `7` (all three) is 154
-degrees. Sector `4` (88 degrees) has a mark to check the calibration. The
-servos show the same character as the LEDs and go back to 0 degrees at the
-end of the text.
+degrees. Sector `4` (88 degrees) has a mark to check the calibration.
+
+The right wheel is mounted the other way round, so it turns in the opposite
+direction: `0` is 154 degrees and `7` is 0 degrees. To
+change which wheel is mirrored, edit `initServos()` in
+`a2b/main/Displays.cpp`. The servos show the same character as the LEDs and
+go back to sector `0` at the end of the text.
 
 Power the servos from a separate 5 V supply and connect its ground to the
 ESP32 ground. The pins and the pulse range (500-2126 us by default) can be

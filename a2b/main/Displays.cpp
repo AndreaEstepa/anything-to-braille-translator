@@ -38,6 +38,10 @@ a2b::ServoCellDisplay& initServos() {
         .rightGpio = static_cast<gpio_num_t>(CONFIG_A2B_SERVO_RIGHT_GPIO),
         .minPulseUs = CONFIG_A2B_SERVO_MIN_PULSE_US,
         .maxPulseUs = CONFIG_A2B_SERVO_MAX_PULSE_US,
+        .leftMirrored = false,
+        .rightMirrored = true, // the right wheel is mounted the other way round
+        .leftUpsideDown = true, // the left wheel shows dot 3 where dot 1 goes
+        .rightUpsideDown = false,
     });
     if (servos.init() != a2b::DisplayStatus::Success)
         ESP_LOGE(kLogTag, "Servo initialization failed; continuing without the servos");

@@ -35,7 +35,8 @@ DisplayStatus ServoCellDisplay::init() {
         return DisplayStatus::HardwareError;
 
     // Start with every dot lowered so the servos do not jump on the first cell.
-    const std::uint32_t lowered = pulseForColumn(0);
+    const std::uint32_t lowered[] = {pulseForColumn(0, config_.leftMirrored),
+                                     pulseForColumn(0, config_.rightMirrored)};
     const gpio_num_t pins[] = {config_.leftGpio, config_.rightGpio};
     const ledc_channel_t channels[] = {kLeftChannel, kRightChannel};
     for (int index = 0; index < 2; ++index) {
@@ -45,7 +46,7 @@ DisplayStatus ServoCellDisplay::init() {
         channel.channel = channels[index];
         channel.intr_type = LEDC_INTR_DISABLE;
         channel.timer_sel = kTimer;
-        channel.duty = lowered * kMaxDuty / kPeriodUs;
+        channel.duty = lowered[index] * kMaxDuty / kPeriodUs;
         channel.hpoint = 0;
         if (ledc_channel_config(&channel) != ESP_OK)
             return DisplayStatus::HardwareError;
@@ -62,10 +63,21 @@ DisplayStatus ServoCellDisplay::render(const BrailleCell* cells, std::size_t cel
         return DisplayStatus::HardwareError;
 
     const std::uint8_t pattern = cells[0].pattern();
-    const DisplayStatus left = setPulse(kLeftChannel, pulseForColumn(pattern & 0x07));
+    std::uint8_t leftColumn = pattern & 0x07;
+    std::uint8_t rightColumn = (pattern >> 3) & 0x07;
+    if (config_.leftUpsideDown)
+        leftColumn = turnOver(leftColumn);
+    if (config_.rightUpsideDown)
+        rightColumn = turnOver(rightColumn);
+    const DisplayStatus left = setPulse(kLeftChannel, pulseForColumn(leftColumn, config_.leftMirrored));
     if (left != DisplayStatus::Success)
         return left;
-    return setPulse(kRightChannel, pulseForColumn((pattern >> 3) & 0x07));
+    return setPulse(kRightChannel, pulseForColumn(rightColumn, config_.rightMirrored));
+}
+
+// Swaps the top and bottom dots of a column; the middle one stays.
+std::uint8_t ServoCellDisplay::turnOver(std::uint8_t columnValue) {
+    return static_cast<std::uint8_t>(((columnValue & 1) << 2) | (columnValue & 2) | ((columnValue >> 2) & 1));
 }
 
 void ServoCellDisplay::sleep() {
@@ -75,11 +87,12 @@ void ServoCellDisplay::sleep() {
     ledc_stop(kSpeedMode, kRightChannel, 0);
 }
 
-std::uint32_t ServoCellDisplay::pulseForColumn(std::uint8_t columnValue) const {
+std::uint32_t ServoCellDisplay::pulseForColumn(std::uint8_t columnValue, bool mirrored) const {
     if (columnValue >= kColumnValues)
         columnValue = kColumnValues - 1;
+    const std::uint32_t steps = mirrored ? kColumnValues - 1 - columnValue : columnValue;
     const std::uint32_t span = config_.maxPulseUs - config_.minPulseUs;
-    return config_.minPulseUs + span * columnValue / (kColumnValues - 1);
+    return config_.minPulseUs + span * steps / (kColumnValues - 1);
 }
 
 DisplayStatus ServoCellDisplay::setPulse(int channel, std::uint32_t pulseUs) {
