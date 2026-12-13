@@ -1,0 +1,90 @@
+@startuml
+title Anything to Braille - arquitectura lógica
+
+left to right direction
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam dpi 150
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam componentFontSize 11
+skinparam arrowFontSize 9
+
+actor "Usuario" as User
+actor "Persona con teléfono" as PhoneUser
+
+package "Entradas" {
+    component "Consola serie" as Serial
+    component "Monitor TCP por Wi-Fi" as RemoteConsole
+    component "Interfaz web OCR" as WebUI
+    component "ThingsBoard" as ThingsBoard
+}
+
+package "Servicio OCR - PC" {
+    component "FastAPI" as Api
+    component "Motor OCR\nEasyOCR + Pillow" as Ocr
+    component "DeviceHub\ncola y estados" as Hub
+    component "Descubrimiento\nmDNS" as Discovery
+}
+
+package "Firmware ESP32" {
+    component "app_main\ncomposición de módulos" as App
+    component "TextInbox\ncola común" as Inbox
+    component "TextToBraillePipeline\nUTF-8 + traducción" as Pipeline
+    component "BasicBrailleTranslator" as Translator
+    component "BraillePresenter" as Presenter
+    component "Wi-Fi / WebSocket" as Network
+    component "ThingsBoardLink\nHTTPS" as TbLink
+    component "SPIFFS\ncredenciales Wi-Fi" as Storage
+    component "OTA" as Ota
+}
+
+package "Salidas" {
+    component "LEDs Braille" as Leds
+    component "Servos Braille" as Servos
+    component "OLED SSD1306" as Oled
+    component "Consola / logs" as Logs
+}
+
+User --> Serial : texto
+User --> RemoteConsole : texto
+PhoneUser --> WebUI : foto o texto
+ThingsBoard --> TbLink : atributo frase / fw_url
+
+Serial --> App : línea
+RemoteConsole --> App : línea
+WebUI --> Api : POST /ocr / POST /send
+Api --> Ocr : imagen
+Ocr --> Api : texto reconocido
+Api --> Hub : texto
+Discovery --> Api : anuncia _a2b._tcp
+Hub --> Network : WebSocket /ws
+
+Network --> App : texto recibido
+TbLink --> App : frase
+TbLink --> Ota : URL de firmware
+App --> Inbox : encola mensaje
+Inbox --> Pipeline : texto
+Pipeline --> Translator : puntos de código
+Translator --> Pipeline : celdas Braille
+Pipeline --> Presenter : celdas
+Presenter --> Leds : puntos activos
+Presenter --> Servos : posiciones
+Presenter --> Oled : estado y texto
+Presenter --> Logs : matriz y JSON
+
+Network --> Storage : lee / guarda Wi-Fi
+Ota --> Network : descarga HTTPS
+
+note right of Pipeline
+  El texto de todas las entradas pasa
+  por la misma cola y el mismo pipeline.
+end note
+
+note bottom of Network
+  mDNS permite descubrir el PC sin una IP fija.
+  El ESP32 responde BUSY y READY al servicio OCR.
+end note
+
+@enduml
