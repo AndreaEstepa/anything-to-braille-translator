@@ -33,17 +33,12 @@ bool init() {
 bool submit(Source source, const char* text, std::size_t length, TickType_t wait) {
     if (length == 0)
         return false;
-    if (isTypedLine(source)) {
-        if (length > kMaxLineBytes) {
-            ESP_LOGE(kLogTag, "Input line exceeds %u UTF-8 bytes", static_cast<unsigned>(kMaxLineBytes));
-            return false;
-        }
-        if (s_busy.load()) {
-            ESP_LOGW(kLogTag, "Mostrando otro texto; linea descartada");
-            return false;
-        }
-    } else if (length > kMaxMessageBytes) {
+    if (length > kMaxMessageBytes) {
         ESP_LOGE(kLogTag, "Texto de mas de %u bytes descartado", static_cast<unsigned>(kMaxMessageBytes));
+        return false;
+    }
+    if (isTypedLine(source) && s_busy.load()) {
+        ESP_LOGW(kLogTag, "Mostrando otro texto; linea descartada");
         return false;
     }
 

@@ -86,6 +86,7 @@ package "a2b::serialization" {
 package "a2b::hardware" {
     interface DisplayActuator {
         +render(cells, cellCount) : DisplayStatus
+        +sleep()
     }
 
     enum DisplayStatus {

@@ -24,6 +24,8 @@ public:
     virtual void show(const CharacterStep& step) = 0;
     // Called once the whole text has been shown.
     virtual void clear() = 0;
+    // Power saving: turns the output off until the next show() or clear().
+    virtual void sleep() {}
 };
 }
 #endif

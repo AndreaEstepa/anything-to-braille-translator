@@ -10,12 +10,10 @@
 // rule for typed lines: they are dropped while a text is being shown.
 namespace TextInbox {
 
-// A text from the PC (e.g. OCR result); the server splits longer texts.
+// Longest text, whatever its source; the PC server splits longer texts.
 constexpr std::size_t kMaxMessageBytes = 1024;
-// A line typed in the serial console or in the Wi-Fi monitor.
-constexpr std::size_t kMaxLineBytes = 128;
 
-enum class Source : std::uint8_t { Console, RemoteConsole, PcServer };
+enum class Source : std::uint8_t { Console, RemoteConsole, PcServer, ThingsBoard };
 
 struct Message {
     Source source;
@@ -25,8 +23,8 @@ struct Message {
 
 bool init();
 
-// Queues a copy of text. Typed lines (Console, RemoteConsole) are rejected if
-// longer than kMaxLineBytes or while busy. Thread-safe; waits up to `wait`
+// Queues a copy of text. Typed lines (Console, RemoteConsole) are rejected
+// while busy. Thread-safe; waits up to `wait`
 // for room in the queue. Returns true if queued.
 bool submit(Source source, const char* text, std::size_t length, TickType_t wait);
 

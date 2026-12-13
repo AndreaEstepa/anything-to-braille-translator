@@ -9,7 +9,6 @@
 #include "freertos/event_groups.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
-#include "sdkconfig.h"
 #include "ServerDiscovery.hpp"
 
 namespace {
@@ -17,6 +16,7 @@ constexpr char kLogTag[] = "ws";
 
 PcLink::TextHandler s_onText = nullptr;
 std::size_t s_maxTextBytes = 0;
+const char* s_fallbackUri = nullptr;
 
 // The client is created and destroyed by supervisorTask (it is recreated
 // whenever the server has to be looked up again); the mutex protects it from
@@ -32,7 +32,7 @@ constexpr EventBits_t kClosed = BIT2;
 // Time the client may spend (re)connecting before the server is looked up
 // again by mDNS (its IP may have changed).
 constexpr TickType_t kReconnectWindow = pdMS_TO_TICKS(20000);
-// Shorter when trying CONFIG_A2B_WS_URI because mDNS found nothing: the server
+// Shorter when trying the fallback URI because mDNS found nothing: the server
 // is probably starting, so it is better to look it up again soon.
 constexpr TickType_t kFallbackWindow = pdMS_TO_TICKS(8000);
 
@@ -160,7 +160,7 @@ void supervisorTask(void*) {
         publishAddress("");
         const bool found = ServerDiscovery::find(uri, sizeof(uri), address, sizeof(address));
         if (!found) {
-            std::snprintf(uri, sizeof(uri), "%s", CONFIG_A2B_WS_URI);
+            std::snprintf(uri, sizeof(uri), "%s", s_fallbackUri);
             addressFromUri(uri, address, sizeof(address));
             ESP_LOGW(kLogTag, "Probando la URI de menuconfig: %s", uri);
         }
@@ -201,11 +201,12 @@ void supervisorTask(void*) {
 
 namespace PcLink {
 
-bool start(TextHandler onText, std::size_t maxTextBytes) {
-    if (onText == nullptr || maxTextBytes == 0 || s_events != nullptr)
+bool start(TextHandler onText, std::size_t maxTextBytes, const char* fallbackUri) {
+    if (onText == nullptr || maxTextBytes == 0 || fallbackUri == nullptr || s_events != nullptr)
         return false;
     s_onText = onText;
     s_maxTextBytes = maxTextBytes;
+    s_fallbackUri = fallbackUri;
     s_message = new char[maxTextBytes];
     s_clientMutex = xSemaphoreCreateMutex();
     s_addressMutex = xSemaphoreCreateMutex();

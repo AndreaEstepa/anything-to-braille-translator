@@ -3,33 +3,29 @@
 
 #include <atomic>
 #include <cstddef>
+#include "LineEditor.hpp"
 
-// Reads lines from the console UART with echo and backspace support.
+// Reads lines from the console UART with echo (editing rules: LineEditor).
 class ConsoleLineReader {
 public:
     bool init();
 
-    // Blocks until Enter. Writes a null-terminated line (without the line
-    // ending) into buffer. Returns false if the line did not fit; the rest of
-    // that line is discarded.
-    bool readLine(char* buffer, std::size_t capacity, std::size_t& length);
-
-    // Drops everything typed so far that has not been read yet. Only from the
-    // task that calls readLine() (it takes the same UART lock).
-    void discardPending();
+    // Blocks until a line is entered. line points to the null-terminated line
+    // (without the line ending), valid until the next call. Lines longer than
+    // LineEditor::kMaxBytes are reported in the log and skipped.
+    void readLine(const char*& line, std::size_t& length);
 
     // While muted, readLine() ignores what is typed (no echo) and drops the
     // line in progress. Safe to call from any task.
     void setMuted(bool muted) { muted_.store(muted); }
 
-private:
-    // Terminal escape sequences (arrow keys, Supr, Inicio...) are dropped.
-    enum class EscapeState { None, Escape, Sequence };
-    bool consumeEscapeSequence(unsigned char byte);
+    // Called for every byte received, typed while muted or not (e.g. to
+    // restart the power saving idle count). Set it before readLine().
+    void setOnByte(void (*onByte)()) { onByte_ = onByte; }
 
-    void echo(const char* text, std::size_t length);
-    bool lastWasCarriageReturn_ = false;
-    EscapeState escapeState_ = EscapeState::None;
+private:
+    LineEditor editor_;
     std::atomic<bool> muted_{false};
+    void (*onByte_)() = nullptr;
 };
 #endif

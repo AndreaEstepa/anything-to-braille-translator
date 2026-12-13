@@ -62,6 +62,7 @@ bool OledDisplay::ensureConnected() {
         // The panel loses its configuration when it is powered off.
         panel._flip = config_.flip;
         connected_ = ssd1306_init(&panel, config_.width, config_.height) == ESP_OK;
+        panelOff_ = false; // ssd1306_init() turns the panel on
         if (connected_)
             ssd1306_contrast(&panel, 0xff);
     }
@@ -169,6 +170,13 @@ void OledDisplay::setPixel(int x, int y) {
     frame_[(y / 8) * 128 + x] |= static_cast<std::uint8_t>(1u << (y % 8));
 }
 
+void OledDisplay::sleep() {
+    if (!ensureConnected() || panelOff_)
+        return;
+    ssd1306_display_off(&panel);
+    panelOff_ = true;
+}
+
 void OledDisplay::clearFrame() {
     std::memset(frame_, 0, sizeof(frame_));
 }
@@ -180,5 +188,9 @@ void OledDisplay::flush() {
         ssd1306_flip(frame_, sizeof(frame_));
     ssd1306_set_buffer(&panel, frame_);
     ssd1306_show_buffer(&panel);
+    if (panelOff_) {
+        ssd1306_display_on(&panel);
+        panelOff_ = false;
+    }
 }
 }

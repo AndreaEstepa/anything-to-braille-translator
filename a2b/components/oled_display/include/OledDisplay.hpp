@@ -40,6 +40,10 @@ public:
     // leaves a line empty. Takes effect on the next clear().
     void setIdleLines(const char* line1, const char* line2 = nullptr, const char* line3 = nullptr);
 
+    // Turns the panel off (power saving); the next show() or clear() turns it
+    // back on.
+    void sleep() override;
+
 private:
     bool ensureConnected();
     void drawText(int x, int y, const char* text, int scale);
@@ -53,6 +57,7 @@ private:
     Config config_;
     bool busReady_ = false;
     bool connected_ = false;
+    bool panelOff_ = false;
     int dotRadius_ = 0;
     int dotPitch_ = 0;
     std::uint8_t frame_[8 * 128] = {};
