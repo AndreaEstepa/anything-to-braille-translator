@@ -33,10 +33,12 @@ El objetivo final es que una persona pueda introducir texto por teclado, enviar 
 ![Fotografía del prototipo final](docs/project_photos/final-prototype-photo.jpg)
 
 **Vista interior del mecanismo**
-<img src="docs/project_photos/prototype-interior.jpg" width="300">
+
+<img src="docs/project_photos/prototype-interior.jpg" width="300" height="300">
 
 **Vista exterior del mecanismo**
-<img src="docs/project_photos/prototype-exterior.jpg" alt="Descripción de la imagen" width="300">
+
+<img src="docs/project_photos/prototype-exterior.jpg" alt="Descripción de la imagen" width="300" height="300">
 
 ## 4. Lista de componentes (Bill of materials, BOM)
 
@@ -192,15 +194,17 @@ La pantalla OLED SSD1306 usa I²C:
 
 ## 7. Modelado 3D
 **Modelado engranajes braille**
+
 <img src="docs/project_photos/3D-model-braille-gears.jpg" width="300">
 
 **Modelado caja braille**
+
 <img src="docs/project_photos/3D-model-braille-box.jpg" width="300">
 
 ## 8. Casos de uso y vídeos demostrativos
 
 **Vídeo**
-https://github.com/AndreaEstepa/anything-to-braille-translator/docs/project_video/project-final-prototype-video.mp4
+https://github.com/AndreaEstepa/anything-to-braille-translator/tree/main/docs/project-video/project-final-prototype-video.mp4
 
 
 | ID | Caso de uso | Acción del usuario o evento | Resultado esperado | Vídeo (MM:SS) | Evidencia visual |
@@ -257,7 +261,8 @@ https://github.com/AndreaEstepa/anything-to-braille-translator/docs/project_vide
 Panel de ThingsBoard desde el que se introduce la frase que debe mostrar el ESP32 y la URL utilizada para la actualización OTA.
 
 **Interfaz web: subida de foto y entrada de texto**
-<img src="docs/project_photos/input-ocr-web.jpg"  width="200">
+
+<img src="docs/project_photos/input-ocr-web.jpg"  width="200" height="200">
 
 Interfaz que permite hacer una fotografía, esta extrae el texto reconocido, lo escribe en la interfaz y lo envía al ESP32. También permite escribir texto directamente.
 
