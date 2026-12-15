@@ -33,12 +33,10 @@ El objetivo final es que una persona pueda introducir texto por teclado, enviar 
 ![Fotografía del prototipo final](docs/project_photos/final-prototype-photo.jpg)
 
 **Vista interior del mecanismo**
-
-![Vista interior del prototipo](docs/project_photos/prototype-interior.jpg)
+<img src="docs/project_photos/prototype-interior.jpg" width="300">
 
 **Vista exterior del mecanismo**
-
-![Vista exterior del prototipo](docs/project_photos/prototype-exterior.jpg)
+<img src="docs/project_photos/prototype-exterior.jpg" alt="Descripción de la imagen" width="300">
 
 ## 4. Lista de componentes (Bill of materials, BOM)
 
@@ -191,22 +189,34 @@ La pantalla OLED SSD1306 usa I²C:
 | SDA | 21 |
 | SCL | 22 |
 
-## 7. Casos de uso y vídeos demostrativos
+
+## 7. Modelado 3D
+**Modelado engranajes braille**
+<img src="docs/project_photos/3D-model-braille-gears.jpg" width="300">
+
+**Modelado caja braille**
+<img src="docs/project_photos/3D-model-braille-box.jpg" width="300">
+
+## 8. Casos de uso y vídeos demostrativos
+
+**Vídeo**
+https://github.com/AndreaEstepa/anything-to-braille-translator/docs/project_video/project-final-prototype-video.mp4
+
 
 | ID | Caso de uso | Acción del usuario o evento | Resultado esperado | Vídeo (MM:SS) | Evidencia visual |
 | --- | --- | --- | --- | --- | --- |
-| CU-01 | Configurar Wi-Fi | Conectarse al AP y abrir el portal cautivo | Guardar credenciales en SPIFFS y reiniciar | | Captura del portal de configuración Wi-Fi |
-| CU-02 | Introducir texto | Escribir una línea en el monitor serie | Traducir y mostrar cada celda | | Fotografía del prototipo final |
-| CU-03 | Enviar texto desde el PC | Abrir la interfaz web y enviar texto | El ESP32 recibe el texto por WebSocket | | Captura de la interfaz web OCR |
-| CU-04 | Reconocer una fotografía | Subir una imagen al servicio OCR | Reconocer texto y enviarlo al ESP32 | | Captura de la interfaz web OCR |
-| CU-05 | Monitorizar por Wi-Fi | Conectarse a `a2b.local:3333` | Ver logs y escribir comandos sin USB | | Captura del portal Wi-Fi y la consola |
-| CU-06 | Recibir frase de ThingsBoard | Cambiar el atributo compartido `frase` | Mostrar la nueva frase | | Captura del panel de ThingsBoard |
-| CU-07 | Actualizar firmware | Cambiar el atributo `fw_url` | Descargar, instalar y reiniciar con la nueva versión | | Captura del panel de ThingsBoard |
-| CU-08 | Ahorrar energía | No recibir entrada durante el tiempo configurado | Apagar pantallas y entrar en light sleep | | No disponible |
+| CU-01 | Configurar Wi-Fi | Conectarse al AP y abrir el portal cautivo | Guardar credenciales en SPIFFS y reiniciar | 2:08| Captura del portal de configuración Wi-Fi |
+| CU-02 | Introducir texto | Mandar un texto desde terminal | Traducir y mostrar cada celda | Demostración en vivo | Fotografía del prototipo final |
+| CU-03 | Enviar texto desde el PC | Abrir la interfaz web y enviar texto | El ESP32 recibe el texto por WebSocket |4:24 | Captura de la interfaz web OCR |
+| CU-04 | Reconocer una fotografía | Subir una imagen al servicio OCR | Reconocer texto y enviarlo al ESP32 | 4:06 | Captura de la interfaz web OCR |
+| CU-05 | Monitorizar por Wi-Fi | Conectarse a `a2b.local:3333` | Ver logs y escribir comandos sin USB | 2:21 | Captura del portal Wi-Fi y la consola |
+| CU-06 | Recibir frase de ThingsBoard | Cambiar el atributo compartido `frase` | Mostrar la nueva frase | 3:17 | Captura del panel de ThingsBoard |
+| CU-07 | Actualizar firmware con OTA| Cambiar el atributo `fw_url` | Descargar, instalar y reiniciar con la nueva versión |1:00| Captura del panel de ThingsBoard |
+| CU-08 | Ahorrar energía | No recibir entrada durante el tiempo configurado | Apagar pantallas y entrar en light sleep | Demostración en vivo | No disponible |
 
-## 8. Evidencias sobre la implementación de los retos de la asignatura
+## 9. Evidencias sobre la implementación de los retos de la asignatura
 
-**Sí** significa que la funcionalidad se describe como implementada; **No*** indica que no consta su implementación.
+**Sí** significa que la funcionalidad se describe como implementada; **No** indica que no consta su implementación.
 
 | Funcionalidad | ¿Implementado? | Descripción / evidencia |
 | --- | --- | --- |
@@ -224,7 +234,7 @@ La pantalla OLED SSD1306 usa I²C:
 | Monitor remoto por Wi-Fi | Sí | Servidor TCP en el puerto 3333; CU-05 |
 | Descubrimiento de servicios | Sí | mDNS `_a2b._tcp` y `_a2b-monitor._tcp` |
 
-### 8.0. Trazabilidad de los retos en el código fuente
+### 9.0. Trazabilidad de los retos en el código fuente
 
 | Funcionalidad | Implementación documentada | Evidencia |
 | --- | --- | --- |
@@ -238,7 +248,7 @@ La pantalla OLED SSD1306 usa I²C:
 | OTA | [ota_handler.cpp](a2b/components/ota_handler/ota_handler.cpp), [ThingsBoardLink.cpp](a2b/main/ThingsBoardLink.cpp), [partitions.csv](a2b/partitions.csv) | 8.6 |
 | Bajo consumo | [PowerSaver.cpp](a2b/main/PowerSaver.cpp), [app_main.cpp](a2b/main/app_main.cpp), [Displays.cpp](a2b/main/Displays.cpp) | 8.7 |
 
-### 8.1. Capturas de las entradas del sistema
+### 9.1. Capturas de las entradas del sistema
 
 **ThingsBoard: atributo `frase` y URL de OTA**
 
@@ -247,19 +257,18 @@ La pantalla OLED SSD1306 usa I²C:
 Panel de ThingsBoard desde el que se introduce la frase que debe mostrar el ESP32 y la URL utilizada para la actualización OTA.
 
 **Interfaz web: subida de foto y entrada de texto**
-
-![Captura de la interfaz web para subir una foto y escribir texto](docs/project_photos/input-ocr-web.jpg)
+<img src="docs/project_photos/input-ocr-web.jpg"  width="200">
 
 Interfaz que permite hacer una fotografía, esta extrae el texto reconocido, lo escribe en la interfaz y lo envía al ESP32. También permite escribir texto directamente.
 
-### 8.2. Configuración Wi-Fi
+### 9.2. Configuración Wi-Fi
 
 ![Captura del portal de configuración Wi-Fi](docs/project_photos/wifi-configuration-page.jpg)
 
 Desde la página se selecciona la red Wi-Fi y se introducen las credenciales necesarias para conectar el ESP32.
 
 
-### 8.3. Traducción
+### 9.3. Traducción
 
 `BasicBrailleTranslator` admite:
 
@@ -272,7 +281,7 @@ Desde la página se selecciona la red Wi-Fi y se introducen las credenciales nec
 
 La arquitectura separa la decodificación UTF-8, la traducción, la serialización y la presentación. `TextToBraillePipeline` conecta la codificación con el traductor; `BraillePresenter` entrega las celdas a las vistas de consola, OLED, LEDs y servos.
 
-### 8.4. OCR
+### 9.4. OCR
 
 El servidor puede:
 
@@ -286,7 +295,7 @@ El servidor puede:
 
 Las imágenes se reducen a un máximo de 1600 px antes del OCR. El límite de subida es 10 MiB y 25 megapíxeles.
 
-### 8.5. Pruebas
+### 9.5. Pruebas
 
 El servicio OCR incluye pruebas en `ocr_service/tests/`:
 
@@ -305,7 +314,7 @@ Para ejecutar solo las pruebas rápidas:
 
 El firmware se valida compilándolo con ESP-IDF y, opcionalmente, ejecutándolo en Wokwi.
 
-### 8.6. Actualización remota del firmware (OTA)
+### 9.6. Actualización remota del firmware (OTA)
 
 | Característica | Implementación |
 | --- | --- |
@@ -334,9 +343,8 @@ La actualización necesita conexión Wi-Fi y HTTPS; no requiere conexión USB f�
 - [Implementación de la actualización OTA](a2b/components/ota_handler/ota_handler.cpp)
 - [Recepción de `fw_url` desde ThingsBoard](a2b/main/ThingsBoardLink.cpp)
 - [Activación desde el punto de entrada](a2b/main/app_main.cpp)
-- Vídeo demostrativo de actualización OTA
 
-### 8.7. Política de ahorro energético
+### 9.7. Política de ahorro energético
 
 | Característica | Implementación |
 | --- | --- |
@@ -349,7 +357,7 @@ La actualización necesita conexión Wi-Fi y HTTPS; no requiere conexión USB f�
 
 - [Implementación del ahorro energético](a2b/main/PowerSaver.cpp)
 
-## 9. Limitaciones y aspectos de mejora
+## 10. Limitaciones y aspectos de mejora
 
 | Limitación | Impacto | Mejora propuesta |
 | --- | --- | --- |
@@ -357,9 +365,9 @@ La actualización necesita conexión Wi-Fi y HTTPS; no requiere conexión USB f�
 | Las ruedas mecánicas requieren calibración | Puede variar la posición de los servos | Documentar calibración y fabricar una guía mecánica |
 | El mDNS puede estar bloqueado en redes educativas | El descubrimiento automático puede fallar | Usar un hotspot o configurar una URI fija |
 
-## 10. Coste y dedicación reales
+## 11. Coste y dedicación reales
 
-### 10.1. Coste en materiales
+### 11.1. Coste en materiales
 
 La factura `#FA000125`, fechada el 17/11/2026, registra un pedido gratuito con total de 0,00 €. Los productos de esa factura se muestran con coste pagado 0,00 €. Para los componentes adquiridos por otras vías o sin precio documentado se mantiene `ND`.
 
@@ -377,27 +385,29 @@ La factura `#FA000125`, fechada el 17/11/2026, registra un pedido gratuito con t
 | PC con Python | 1 | ND | ND | ND |
 | **Total** | | | **27,87** | **43,72** |
 
-### 10.2. Horas de trabajo
+### 11.2. Horas de trabajo
 
 | Actividad | Andrea | Rafael | Wilfredo | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Selección de hardware | 1 | ND | ND | ND |
-| Flujo del traductor | 12 | ND | ND | ND |
-| Servicio OCR | 8 | ND | ND | ND |
-| OTA | 3 | ND | ND | ND |
-| WiFi | ND | ND | ND | ND |
-| AccessPoint | ND | ND | ND | ND |
-| Pruebas OCR | 2 | ND | ND | ND |
-| Documentación | 6 | ND | ND | ND |
-| Diagramas | 3 | ND | ND | ND |
-| Display | ND | ND | ND | ND |
-| Modelado 3D | ND | ND | ND | ND |
-| Controlador servo | 2 | ND | ND | ND |
-| Integración y pruebas | 4 | ND | ND | ND |
-| Web-Socket | ND | ND | ND | ND |
-| **Total** | 41 | **ND** | **ND** | **ND** | 
+| Selección de hardware | 1 | 3 | 2 | 6 |
+| Flujo del traductor | 16 | ND | ND | 16 |
+| Servicio OCR | 8 | ND | 2 | 10 |
+| Interfaz input | ND | ND | 3 | 3 |
+| Thingsboard | ND | ND | 2 | 2 |
+| OTA | 3 | 6 | 6 | 15 |
+| WiFi | ND | 3 | 3 | 6 |
+| AccessPoint | ND | 3 | 3 | 6 |
+| Pruebas OCR | 2 | ND | 4 | 6 |
+| Documentación | 6 | ND | ND | 6 |
+| Diagramas | 5 | ND | ND | 5 |
+| Display | ND | 8 | 8 | 16 |
+| Modelado 3D | ND | 10 | ND | 10 |
+| Controlador servo | 2 | 6 | 2 | 10 |
+| Integración y pruebas | 4 | 5 | 12 | 21 |
+| Web-Socket | ND | 4 | ND | 4 |
+| **Total** | 47 | 48 | 47 | 142 | 
 
-## 11. Versiones de software y librerías
+## 12. Versiones de software y librerías
 
 | Herramienta / librería | Versión |
 | --- | --- |
@@ -417,9 +427,9 @@ La factura `#FA000125`, fechada el 17/11/2026, registra un pedido gratuito con t
 
 El firmware usa los componentes administrados `espressif/esp_websocket_client` y `espressif/mdns`.
 
-## 12. Ejecución del proyecto
+## 13. Ejecución del proyecto
 
-### 12.1. Compilar y cargar el firmware
+### 13.1. Compilar y cargar el firmware
 
 Desde `a2b/`:
 
@@ -441,7 +451,7 @@ Para actualizar solo el firmware y conservar las credenciales:
 idf.py -p COM3 app-flash monitor
 ```
 
-### 12.2. Iniciar el servicio OCR
+### 13.2. Iniciar el servicio OCR
 
 Desde `ocr_service/` en Windows:
 
@@ -462,7 +472,7 @@ python3 -m venv .venv
 
 La primera ejecución descarga los modelos de EasyOCR. El servidor imprime la dirección de acceso y un QR. Hay que abrir esa dirección desde el teléfono o el PC. Desde allí se hará una foto o se escribirá.
 
-### 12.3. Simular sin placa física
+### 13.3. Simular sin placa física
 
 1. Compilar con `idf.py build`.
 2. Abrir la carpeta `a2b` en VS Code.
@@ -472,15 +482,15 @@ La primera ejecución descarga los modelos de EasyOCR. El servidor imprime la di
 
 La configuración usa `build/flasher_args.json` para asociar el binario, bootloader y tabla de particiones.
 
-## 13. Configuración adicional
+## 14. Configuración adicional
 
-### 13.1. Wi-Fi y descubrimiento
+### 14.1. Wi-Fi y descubrimiento
 
 El ESP32 guarda las credenciales en `/spiffs/wifi.conf`. Si no puede conectarse, crea el AP y el portal cautivo.
 
 El servidor anuncia `_a2b._tcp` mediante mDNS. El ESP32 busca ese servicio y, si no lo encuentra, usa `CONFIG_A2B_WS_URI`. El valor por defecto es `ws://192.168.1.176:8000/ws`.
 
-### 13.2. Monitor remoto
+### 14.2. Monitor remoto
 
 El firmware publica un servidor TCP en el puerto 3333:
 
@@ -494,11 +504,11 @@ También puede usarse:
 nc a2b.local 3333
 ```
 
-### 13.3. ThingsBoard
+### 14.3. ThingsBoard
 
 El ESP32 puede recibir el atributo compartido `frase` desde ThingsBoard. El servidor, token y nombre del atributo se configuran en `menuconfig`, dentro de **Anything to Braille > ThingsBoard**.
 
-### 13.4. OTA
+### 14.4. OTA
 
 La versión está en `a2b/CMakeLists.txt` mediante `PROJECT_VER`. Para publicar una actualización:
 
