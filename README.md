@@ -30,15 +30,15 @@ El objetivo final es que una persona pueda introducir texto por teclado, enviar 
 ## 3. Prototipo final
 **Montaje final**
 
-![Fotografía del prototipo final](docs/project_photos/final-prototype-photo.jpg)
+![Fotografía del prototipo final](docs/project-photos/final-prototype-photo.jpg)
 
 **Vista interior del mecanismo**
 
-<img src="docs/project_photos/prototype-interior.jpg" width="300" height="300">
+<img src="docs/project-photos/prototype-interior.jpg" width="300" height="300">
 
 **Vista exterior del mecanismo**
 
-<img src="docs/project_photos/prototype-exterior.jpg" alt="Descripción de la imagen" width="300" height="300">
+<img src="docs/project-photos/prototype-exterior.jpg" alt="Descripción de la imagen" width="300" height="300">
 
 ## 4. Lista de componentes (Bill of materials, BOM)
 
@@ -139,7 +139,7 @@ El servicio `ocr_service/` se ejecuta en el PC:
 
 ### 6.1. Circuito esquemático
 
-![Circuito electrónico del proyecto realizado con Cirkit Designer IDE](docs/project_photos/sbc-a2b-project.png)
+![Circuito electrónico del proyecto realizado con Cirkit Designer IDE](docs/project-photos/sbc-a2b-project.png)
 
 **Herramienta:** Cirkit Designer IDE
 
@@ -195,11 +195,11 @@ La pantalla OLED SSD1306 usa I²C:
 ## 7. Modelado 3D
 **Modelado engranajes braille**
 
-<img src="docs/project_photos/3D-model-braille-gears.jpg" width="300">
+<img src="docs/project-photos/3D-model-braille-gears.jpg" width="300">
 
 **Modelado caja braille**
 
-<img src="docs/project_photos/3D-model-braille-box.jpg" width="300">
+<img src="docs/project-photos/3D-model-braille-box.jpg" width="300">
 
 ## 8. Casos de uso y vídeos demostrativos
 
@@ -256,19 +256,19 @@ https://github.com/AndreaEstepa/anything-to-braille-translator/tree/main/docs/pr
 
 **ThingsBoard: atributo `frase` y URL de OTA**
 
-![Captura de ThingsBoard con los atributos frase y URL de OTA](docs/project_photos/input-thingsboard.jpg)
+![Captura de ThingsBoard con los atributos frase y URL de OTA](docs/project-photos/input-thingsboard.jpg)
 
 Panel de ThingsBoard desde el que se introduce la frase que debe mostrar el ESP32 y la URL utilizada para la actualización OTA.
 
 **Interfaz web: subida de foto y entrada de texto**
 
-<img src="docs/project_photos/input-ocr-web.jpg"  width="200" height="200">
+<img src="docs/project-photos/input-ocr-web.jpg"  width="200" height="200">
 
 Interfaz que permite hacer una fotografía, esta extrae el texto reconocido, lo escribe en la interfaz y lo envía al ESP32. También permite escribir texto directamente.
 
 ### 9.2. Configuración Wi-Fi
 
-![Captura del portal de configuración Wi-Fi](docs/project_photos/wifi-configuration-page.jpg)
+![Captura del portal de configuración Wi-Fi](docs/project-photos/wifi-configuration-page.jpg)
 
 Desde la página se selecciona la red Wi-Fi y se introducen las credenciales necesarias para conectar el ESP32.
 
