@@ -38,7 +38,7 @@ El objetivo final es que una persona pueda introducir texto por teclado, enviar 
 
 **Vista exterior del mecanismo**
 
-<img src="docs/project-photos/prototype-exterior.jpg" alt="Descripción de la imagen" width="300" height="300">
+<img src="docs/project-photos/prototype-exterior.jpg" alt="Descripción de la imagen" width="300" >
 
 ## 4. Lista de componentes (Bill of materials, BOM)
 
@@ -262,7 +262,7 @@ Panel de ThingsBoard desde el que se introduce la frase que debe mostrar el ESP3
 
 **Interfaz web: subida de foto y entrada de texto**
 
-<img src="docs/project-photos/input-ocr-web.jpg"  width="200" height="200">
+<img src="docs/project-photos/input-ocr-web.jpg"  width="200" height="400">
 
 Interfaz que permite hacer una fotografía, esta extrae el texto reconocido, lo escribe en la interfaz y lo envía al ESP32. También permite escribir texto directamente.
 
