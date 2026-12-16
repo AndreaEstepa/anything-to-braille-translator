@@ -9,7 +9,6 @@
 
 namespace {
 constexpr char kLogTag[] = "discovery";
-// Must match SERVICE_TYPE in ocr_service/discovery.py ("_a2b._tcp.local.").
 constexpr char kServiceType[] = "_a2b";
 constexpr char kProtocol[] = "_tcp";
 constexpr char kDefaultPath[] = "/ws";
@@ -25,8 +24,6 @@ const char* txtValue(const mdns_result_t* result, const char* key) {
     return nullptr;
 }
 
-// First IPv4 address of a result; if the answer did not include it, the
-// server's host name is resolved with a second query.
 bool ipv4Of(const mdns_result_t* result, esp_ip4_addr_t& ip) {
     for (const mdns_ip_addr_t* a = result->addr; a != nullptr; a = a->next) {
         if (a->addr.type == ESP_IPADDR_TYPE_V4) {

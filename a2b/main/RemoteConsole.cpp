@@ -16,17 +16,14 @@
 namespace {
 constexpr char kLogTag[] = "remote";
 
-// Output history: everything written goes into this ring; the server task
-// sends it to the client from its own read position. Writers never touch the
-// network, so logging from any task (even Wi-Fi's own) cannot block on it.
 constexpr std::size_t kHistorySize = 8192;
 char s_ring[kHistorySize];
-std::uint32_t s_written = 0; // total bytes ever written (ring index = % size)
+std::uint32_t s_written = 0;
 SemaphoreHandle_t s_ringMutex = nullptr;
 TaskHandle_t s_serverTask = nullptr;
 
 vprintf_like_t s_originalVprintf = nullptr;
-char s_logLine[256]; // protected by s_ringMutex
+char s_logLine[256];
 
 RemoteConsole::LineHandler s_onLine = nullptr;
 std::uint16_t s_port = 0;
@@ -37,7 +34,6 @@ void append(const char* data, std::size_t length) {
     s_written += length;
 }
 
-// ESP_LOG goes to the serial port as before and is also copied to the ring.
 int logVprintf(const char* format, va_list args) {
     if (s_ringMutex != nullptr && xSemaphoreTake(s_ringMutex, pdMS_TO_TICKS(20)) == pdTRUE) {
         va_list copy;
@@ -53,11 +49,10 @@ int logVprintf(const char* format, va_list args) {
     return s_originalVprintf(format, args);
 }
 
-// Copies pending output for a client at readPos; returns the byte count.
 std::size_t takePending(std::uint32_t& readPos, char* out, std::size_t capacity) {
     xSemaphoreTake(s_ringMutex, portMAX_DELAY);
     if (s_written - readPos > kHistorySize)
-        readPos = s_written - kHistorySize; // client too slow: older output lost
+        readPos = s_written - kHistorySize;
     std::size_t count = s_written - readPos;
     if (count > capacity)
         count = capacity;
@@ -79,9 +74,6 @@ bool sendAll(int sock, const char* data, std::size_t length) {
     return true;
 }
 
-// Typed input (editing rules: LineEditor). Clients that send a whole line at
-// once (nc) echo it themselves; character-by-character clients (idf.py
-// monitor) get an echo.
 void feedTypedInput(LineEditor& editor, int sock, const char* data, std::size_t count) {
     const bool echo = count == 1;
     for (std::size_t i = 0; i < count; ++i) {
@@ -129,7 +121,6 @@ int openListener(std::uint16_t port) {
 }
 
 void configureClient(int sock) {
-    // Detect a client that vanished (PC asleep, Wi-Fi lost) within ~20 s.
     int yes = 1, idle = 10, interval = 5, count = 2;
     setsockopt(sock, SOL_SOCKET, SO_KEEPALIVE, &yes, sizeof(yes));
     setsockopt(sock, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle));
@@ -183,7 +174,6 @@ void serverTask(void*) {
                 char ip[16];
                 inet_ntoa_r(peer.sin_addr, ip, sizeof(ip));
                 ESP_LOGI(kLogTag, "Monitor conectado desde %s", ip);
-                // Replay the history, starting at a line boundary.
                 xSemaphoreTake(s_ringMutex, portMAX_DELAY);
                 readPos = s_written > kHistorySize ? s_written - kHistorySize : 0;
                 if (s_written > kHistorySize) {
@@ -217,7 +207,6 @@ void serverTask(void*) {
                 }
             }
         } else {
-            // No client: just wait for activity (output or a connection).
             ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(200));
         }
     }

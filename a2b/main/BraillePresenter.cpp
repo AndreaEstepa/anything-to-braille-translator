@@ -4,7 +4,6 @@
 #include "freertos/task.h"
 
 namespace {
-// Number of cells, starting at start, that come from the same character.
 std::size_t groupLength(const std::size_t* cellSources, std::size_t start, std::size_t cellCount) {
     std::size_t end = start + 1;
     while (end < cellCount && cellSources[end] == cellSources[start])
@@ -24,9 +23,6 @@ void BraillePresenter::present(
     std::size_t total = 0;
     for (std::size_t index = 0; index < cellCount; index += groupLength(cellSources, index, cellCount))
         ++total;
-
-    // One step per character: a capital letter or the first digit of a number
-    // (indicator + letter) is shown once, with both cells together.
     std::size_t position = 0;
     for (std::size_t index = 0; index < cellCount;) {
         const std::size_t length = groupLength(cellSources, index, cellCount);

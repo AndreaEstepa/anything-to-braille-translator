@@ -7,10 +7,6 @@ namespace a2b {
 
 class BasicBrailleTranslator final : public Translator {
 public:
-    // skipUnsupported = false: an unsupported character stops the translation
-    // with UnsupportedCharacter. true: it is ignored (counted in
-    // skippedCharacters) and the rest of the text is translated; useful for
-    // OCR text, which may contain symbols such as '¿' or '€'.
     explicit BasicBrailleTranslator(bool skipUnsupported = false) : skipUnsupported_(skipUnsupported) {}
 
     TranslationResult translate(

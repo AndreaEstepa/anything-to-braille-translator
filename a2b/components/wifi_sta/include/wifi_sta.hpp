@@ -11,11 +11,7 @@ class WifiSta {
 public:
     explicit WifiSta(int maxRetries = 3);
     ~WifiSta();
-
-    // Requires esp_netif_init(), the default event loop and esp_wifi_init().
     void init();
-    // Blocks until connected (true) or maxRetries attempts failed (false).
-    // Once connected, it reconnects by itself whenever the network drops.
     bool connect(const char *ssid, const char *password);
 
 private:
@@ -28,7 +24,6 @@ private:
 
     int maxRetries;
     int retryCount{0};
-    // Written by connect() and read by the event loop task.
     std::atomic<bool> isConnecting{false};
     std::atomic<bool> stayConnected{false};
 
@@ -36,4 +31,4 @@ private:
     void handleEvent(esp_event_base_t eventBase, int32_t eventId, void *eventData);
 };
 
-#endif // WIFI_STA_HPP
+#endif

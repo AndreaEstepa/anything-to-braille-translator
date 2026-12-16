@@ -5,11 +5,6 @@
 #include <cstdint>
 #include "core/BrailleCell.hpp"
 #include "hardware/CharacterView.hpp"
-
-// Shows translated text one character at a time on every view (console,
-// OLED, LEDs...), holding each step for a fixed interval. Characters that
-// need two cells (capitals, first digit of a number) are a single step.
-// Blocks until the whole text is shown.
 class BraillePresenter {
 public:
     // views must outlive the presenter.

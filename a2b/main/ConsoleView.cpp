@@ -9,7 +9,6 @@ constexpr char kRaised[] = "●";  // ●
 constexpr char kFlat[] = "○";    // ○
 constexpr char32_t kBrailleBlock = 0x2800;
 
-// Writes codePoint as UTF-8 into output (at least 5 bytes).
 void encodeUtf8(char32_t codePoint, char* output) {
     std::size_t n = 0;
     if (codePoint < 0x80) {
@@ -31,8 +30,6 @@ void encodeUtf8(char32_t codePoint, char* output) {
 }
 }
 
-// Prints one source character with all the cells it produces side by side,
-// e.g. "[1/3] 'H'  ⠠⠓  puntos: 6 | 1 2 5" followed by the dot matrix.
 void ConsoleView::show(const a2b::CharacterStep& step) {
     const a2b::BrailleCell* cells = step.cells;
     const std::size_t cellCount = step.cellCount;
@@ -62,7 +59,6 @@ void ConsoleView::show(const a2b::CharacterStep& step) {
     }
     consolePrintf("\n");
 
-    // Rows: dots 1|4, 2|5, 3|6; cells separated by three spaces.
     for (std::uint8_t row = 1; row <= 3; ++row) {
         consolePrintf("   ");
         for (std::size_t i = 0; i < cellCount; ++i) {

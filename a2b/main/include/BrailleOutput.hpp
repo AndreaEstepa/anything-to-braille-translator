@@ -6,9 +6,6 @@
 #include "pipeline/TextToBraillePipeline.hpp"
 #include "serialization/Serializer.hpp"
 
-// Shows a UTF-8 text in Braille: translates it, logs its cells as JSON and
-// presents it character by character on the views. Blocks until it is shown.
-// Owns the working buffers, sized for texts of up to maxTextBytes.
 class BrailleOutput {
 public:
     static constexpr std::size_t kMaxTextBytes = 1024;

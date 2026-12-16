@@ -25,7 +25,6 @@ bool ConsoleLineReader::init() {
             return false;
         }
     }
-    // stdout (printf, logs) goes through the same driver as the echo.
     uart_vfs_dev_use_driver(kPort);
     return true;
 }

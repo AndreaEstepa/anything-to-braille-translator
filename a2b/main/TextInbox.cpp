@@ -11,8 +11,6 @@ constexpr char kLogTag[] = "inbox";
 constexpr UBaseType_t kQueueLength = 4;
 
 QueueHandle_t s_queue = nullptr;
-// Messages are ~1 KB: they are staged here (not on the callers' stacks)
-// before being copied into the queue.
 SemaphoreHandle_t s_stagingMutex = nullptr;
 TextInbox::Message s_staging;
 std::atomic<bool> s_busy{false};

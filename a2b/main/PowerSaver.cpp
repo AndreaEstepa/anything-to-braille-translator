@@ -16,32 +16,17 @@
 namespace {
 constexpr char kLogTag[] = "power";
 constexpr uart_port_t kConsolePort = static_cast<uart_port_t>(CONFIG_ESP_CONSOLE_UART_NUM);
-// RX edges needed to wake up; a single key press has more than this.
 constexpr int kUartWakeupEdges = 3;
 
-// Held while awake: it forbids light sleep.
 esp_pm_lock_handle_t s_awakeLock = nullptr;
-// Protects the state below and keeps the lock acquire/release paired. Created
-// last in init(): while it is null (not started, or init() failed) every
-// function does nothing and the board never sleeps.
 SemaphoreHandle_t s_mutex = nullptr;
 bool s_asleep = false;
 bool s_keepAwake = false;
 TickType_t s_lastActivity = 0;
 TickType_t s_idleTimeout = 0;
-
-// Woken up from the light sleep callback when the UART woke the board up.
 TaskHandle_t s_wakeTask = nullptr;
-// True once the current UART wake-up has been reported (see below).
 bool s_uartWakeReported = false;
 
-// Runs in the IDLE task after every pass of the automatic light sleep, inside
-// the power management critical section: it can only notify a task.
-//
-// It also runs when the board did not really sleep (sleptUs == 0: too little
-// idle time) or the sleep was rejected (e.g. by Wi-Fi). In both cases the
-// wake-up cause register still holds the cause of the last real wake-up, so
-// a UART cause is reported only once, until another cause shows up.
 esp_err_t onLightSleepExit(int64_t sleptUs, void*) {
     if (sleptUs <= 0)
         return ESP_OK;
@@ -57,9 +42,6 @@ esp_err_t onLightSleepExit(int64_t sleptUs, void*) {
     return ESP_OK;
 }
 
-// Takes the awake lock as soon as possible after a UART wake-up, so the rest
-// of what is typed is received (otherwise the board would fall asleep again
-// between key presses and lose them).
 void wakeTask(void*) {
     while (true) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
@@ -67,19 +49,16 @@ void wakeTask(void*) {
     }
 }
 
-// Call with s_mutex held.
 bool idleTimeoutElapsedLocked() {
     return !s_asleep && !s_keepAwake && xTaskGetTickCount() - s_lastActivity >= s_idleTimeout;
 }
-} // namespace
+}
 
 namespace PowerSaver {
 
 bool init(std::uint32_t idleTimeoutMs) {
     if (s_mutex != nullptr)
         return true;
-    // If anything below fails, the awake lock (if created) stays acquired, so
-    // light sleep is never allowed.
     esp_err_t result = ESP_OK;
     if (s_awakeLock == nullptr) {
         result = esp_pm_lock_create(ESP_PM_NO_LIGHT_SLEEP, 0, "a2b_awake", &s_awakeLock);
@@ -91,8 +70,6 @@ bool init(std::uint32_t idleTimeoutMs) {
         }
     }
 
-    // Same frequency awake and idle: the console UART is clocked from APB, so
-    // a lower frequency would break its baud rate.
     esp_pm_config_t config = {};
     config.max_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ;
     config.min_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ;
@@ -103,7 +80,6 @@ bool init(std::uint32_t idleTimeoutMs) {
         return false;
     }
 
-    // 4 KB: activity() logs, and the log is also copied to the Wi-Fi monitor.
     if (s_wakeTask == nullptr && xTaskCreate(wakeTask, "a2b_wake", 4096, nullptr, 10, &s_wakeTask) != pdPASS) {
         ESP_LOGE(kLogTag, "No se pudo crear la tarea de despertar");
         return false;
@@ -125,7 +101,7 @@ bool init(std::uint32_t idleTimeoutMs) {
     }
     s_idleTimeout = pdMS_TO_TICKS(idleTimeoutMs);
     s_lastActivity = xTaskGetTickCount();
-    s_mutex = mutex; // enabled from here on
+    s_mutex = mutex;
 
     ESP_LOGI(kLogTag, "Ahorro de energia tras %u s sin actividad", static_cast<unsigned>(idleTimeoutMs / 1000));
     return true;
@@ -147,7 +123,7 @@ void activity() {
 }
 
 void keepAwake(bool on) {
-    activity(); // wakes up if needed and restarts the idle count
+    activity();
     if (s_mutex == nullptr)
         return;
     xSemaphoreTake(s_mutex, portMAX_DELAY);
@@ -171,7 +147,6 @@ bool sleep() {
     xSemaphoreTake(s_mutex, portMAX_DELAY);
     const bool canSleep = idleTimeoutElapsedLocked();
     if (canSleep) {
-        // Logged before releasing the lock so the message gets out in full.
         ESP_LOGI(kLogTag, "Sin actividad: light sleep hasta recibir un texto o una tecla");
         uart_wait_tx_done(kConsolePort, pdMS_TO_TICKS(100));
         s_asleep = true;
@@ -189,5 +164,4 @@ bool isAsleep() {
     xSemaphoreGive(s_mutex);
     return asleep;
 }
-
 }

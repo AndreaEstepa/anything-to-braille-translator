@@ -16,10 +16,7 @@ WifiSta::~WifiSta() {
 void WifiSta::init() {
     wifiEventGroup = xEventGroupCreate();
 
-    // The network stack and esp_wifi_init() are set up by the caller; the
-    // station only adds its own interface and event handlers.
     esp_netif_create_default_wifi_sta();
-
     ESP_ERROR_CHECK(esp_event_handler_instance_register(
         WIFI_EVENT, ESP_EVENT_ANY_ID, &WifiSta::eventHandlerTrampoline, this, &wifiEventInstance));
     ESP_ERROR_CHECK(esp_event_handler_instance_register(
@@ -41,8 +38,6 @@ void WifiSta::handleEvent(esp_event_base_t eventBase, int32_t eventId, void *eve
     } 
     else if (eventBase == WIFI_EVENT && eventId == WIFI_EVENT_STA_DISCONNECTED) {
         if (stayConnected) {
-            // Connected before: the network dropped (router restart, out of
-            // range...). Keep trying for as long as it takes.
             ESP_LOGW(TAG, "WiFi perdido; reconectando...");
             esp_wifi_connect();
             return;

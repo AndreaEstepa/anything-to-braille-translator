@@ -7,9 +7,6 @@
 
 namespace a2b {
 
-// Single Braille cell made of 6 LEDs, one GPIO per dot (active high:
-// GPIO -> resistor -> LED anode, cathode -> GND).
-// render() accepts exactly one cell; render a blank cell to switch all LEDs off.
 class GpioLedDisplay final : public DisplayActuator {
 public:
     static constexpr std::size_t kDotCount = 6;

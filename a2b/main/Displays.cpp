@@ -31,7 +31,6 @@ a2b::GpioLedDisplay& initLeds() {
     return leds;
 }
 
-// One servo per column; pins and pulse range from menuconfig.
 a2b::ServoCellDisplay& initServos() {
     static a2b::ServoCellDisplay servos({
         .leftGpio = static_cast<gpio_num_t>(CONFIG_A2B_SERVO_LEFT_GPIO),
@@ -39,8 +38,8 @@ a2b::ServoCellDisplay& initServos() {
         .minPulseUs = CONFIG_A2B_SERVO_MIN_PULSE_US,
         .maxPulseUs = CONFIG_A2B_SERVO_MAX_PULSE_US,
         .leftMirrored = false,
-        .rightMirrored = true, // the right wheel is mounted the other way round
-        .leftUpsideDown = true, // the left wheel shows dot 3 where dot 1 goes
+        .rightMirrored = true,
+        .leftUpsideDown = true,
         .rightUpsideDown = false,
     });
     if (servos.init() != a2b::DisplayStatus::Success)
@@ -48,7 +47,6 @@ a2b::ServoCellDisplay& initServos() {
     return servos;
 }
 
-// Pins and panel size come from menuconfig: SSD1306 Configuration.
 a2b::OledDisplay& initOled() {
     static a2b::OledDisplay oled({
         .sdaGpio = CONFIG_SDA_GPIO,
@@ -70,7 +68,7 @@ a2b::OledDisplay& initOled() {
         ESP_LOGE(kLogTag, "OLED initialization failed; continuing without the screen");
     return oled;
 }
-} // namespace
+}
 
 namespace Displays {
 
@@ -104,7 +102,6 @@ void setServerAddress(const char* serverAddress, bool redraw) {
     if (serverAddress[0] == '\0') {
         s_oled->setIdleLines("Buscando PC...", "Escribe texto", "por consola");
     } else {
-        // "192.168.1.37:8000" does not fit in 16 characters: IP and port apart.
         char ip[32];
         std::snprintf(ip, sizeof(ip), "%s", serverAddress);
         char* colon = std::strrchr(ip, ':');

@@ -4,10 +4,9 @@
 
 namespace a2b {
 namespace {
-// Standard hobby servo signal: one pulse every 20 ms.
 constexpr std::uint32_t kFrequencyHz = 50;
 constexpr std::uint32_t kPeriodUs = 1000000 / kFrequencyHz;
-constexpr ledc_timer_bit_t kResolution = LEDC_TIMER_14_BIT; // ~1.2 us per step
+constexpr ledc_timer_bit_t kResolution = LEDC_TIMER_14_BIT;
 constexpr std::uint32_t kMaxDuty = (1u << kResolution) - 1;
 constexpr ledc_mode_t kSpeedMode = LEDC_LOW_SPEED_MODE;
 constexpr ledc_timer_t kTimer = LEDC_TIMER_0;
@@ -33,8 +32,6 @@ DisplayStatus ServoCellDisplay::init() {
     timer.clk_cfg = LEDC_AUTO_CLK;
     if (ledc_timer_config(&timer) != ESP_OK)
         return DisplayStatus::HardwareError;
-
-    // Start with every dot lowered so the servos do not jump on the first cell.
     const std::uint32_t lowered[] = {pulseForColumn(0, config_.leftMirrored),
                                      pulseForColumn(0, config_.rightMirrored)};
     const gpio_num_t pins[] = {config_.leftGpio, config_.rightGpio};
@@ -75,7 +72,6 @@ DisplayStatus ServoCellDisplay::render(const BrailleCell* cells, std::size_t cel
     return setPulse(kRightChannel, pulseForColumn(rightColumn, config_.rightMirrored));
 }
 
-// Swaps the top and bottom dots of a column; the middle one stays.
 std::uint8_t ServoCellDisplay::turnOver(std::uint8_t columnValue) {
     return static_cast<std::uint8_t>(((columnValue & 1) << 2) | (columnValue & 2) | ((columnValue >> 2) & 1));
 }

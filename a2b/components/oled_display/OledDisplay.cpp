@@ -14,14 +14,13 @@ namespace a2b {
 namespace {
 constexpr char kLogTag[] = "oled";
 constexpr int kFontSize = 8;
-constexpr int kGlyphScale = 3;   // source character and '=' are 24x24 px
-constexpr int kCellGap = 10;     // horizontal space between two cells
+constexpr int kGlyphScale = 3;
+constexpr int kCellGap = 10;
 constexpr int kProbeTimeoutMs = 50;
 SSD1306_t panel;
 }
 
 OledDisplay::OledDisplay(const Config& config) : config_(config) {
-    // Dot geometry: a cell is 2 columns x 3 rows of dots.
     if (config_.height >= 64) {
         dotRadius_ = 4;
         dotPitch_ = 13;
@@ -47,8 +46,6 @@ bool OledDisplay::init() {
     return true;
 }
 
-// Probes the panel before each frame so a loose cable does not flood the
-// console with I2C errors, and reconfigures it when it comes back.
 bool OledDisplay::ensureConnected() {
     if (!busReady_)
         return false;
@@ -59,10 +56,9 @@ bool OledDisplay::ensureConnected() {
         return false;
     }
     if (!connected_) {
-        // The panel loses its configuration when it is powered off.
         panel._flip = config_.flip;
         connected_ = ssd1306_init(&panel, config_.width, config_.height) == ESP_OK;
-        panelOff_ = false; // ssd1306_init() turns the panel on
+        panelOff_ = false;
         if (connected_)
             ssd1306_contrast(&panel, 0xff);
     }
@@ -102,7 +98,6 @@ void OledDisplay::clear() {
     if (!ensureConnected())
         return;
     clearFrame();
-    // 64 px: "a2b" in big letters and three lines below. 32 px: only the lines.
     int y = 0;
     if (config_.height >= 64) {
         drawText(0, 0, "a2b", 2);
@@ -128,7 +123,6 @@ void OledDisplay::drawText(int x, int y, const char* text, int scale) {
     }
 }
 
-// The font only covers ASCII; anything else is drawn as '?'.
 void OledDisplay::drawChar(int x, int y, char32_t codePoint, int scale) {
     const std::uint8_t index = (codePoint >= 0x20 && codePoint < 0x7F) ? static_cast<std::uint8_t>(codePoint) : '?';
     const std::uint8_t* columns = font8x8_basic_tr[index];
@@ -143,7 +137,6 @@ void OledDisplay::drawChar(int x, int y, char32_t codePoint, int scale) {
     }
 }
 
-// Dots 1-3 in the left column (top to bottom), 4-6 in the right one.
 void OledDisplay::drawCell(int x, int y, const BrailleCell& cell) {
     for (std::uint8_t row = 0; row < 3; ++row) {
         const int cy = y + dotRadius_ + row * dotPitch_;
@@ -182,8 +175,6 @@ void OledDisplay::clearFrame() {
 }
 
 void OledDisplay::flush() {
-    // ssd1306_show_buffer() reverses the page order when flipped but not the
-    // bit order inside each byte (the library's own text functions do).
     if (config_.flip)
         ssd1306_flip(frame_, sizeof(frame_));
     ssd1306_set_buffer(&panel, frame_);

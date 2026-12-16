@@ -1,9 +1,7 @@
 #include "webportal.hpp"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 #include "esp_err.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
@@ -19,10 +17,6 @@ static constexpr size_t MAX_FORM_BYTES = 512;
 
 static const char *redirectUrl = NULL;
 
-/* ============================================================
-   URL ENCODING
-   ============================================================ */
-
 static int hexValue(char c)
 {
     if (c >= '0' && c <= '9') {
@@ -37,8 +31,6 @@ static int hexValue(char c)
     return -1;
 }
 
-// Decodes the application/x-www-form-urlencoded value src[0..srcLength)
-// into dst (always null-terminated, truncated to dstSize - 1 bytes).
 static void urlDecode(char *dst, size_t dstSize, const char *src, size_t srcLength)
 {
     size_t si = 0;
@@ -57,9 +49,6 @@ static void urlDecode(char *dst, size_t dstSize, const char *src, size_t srcLeng
     dst[di] = '\0';
 }
 
-// Finds key in an urlencoded body ("a=1&b=2") and decodes its value into
-// output. The value is decoded straight from the body, so long values with
-// many %XX escapes (e.g. a 64-char password full of symbols) are not cut.
 static bool getFormValue(const char *body, const char *key, char *output, size_t outputSize)
 {
     const size_t keyLen = strlen(key);
@@ -78,10 +67,6 @@ static bool getFormValue(const char *body, const char *key, char *output, size_t
     }
     return false;
 }
-
-/* ============================================================
-   GET /
-   ============================================================ */
 
 static esp_err_t rootGetHandler(httpd_req_t *req)
 {
@@ -107,13 +92,6 @@ static esp_err_t rootGetHandler(httpd_req_t *req)
     return ESP_OK;
 }
 
-/* ============================================================
-   GET /scan
-   ============================================================ */
-
-// The scan is done only once, when the portal starts and before any client
-// connects: scanning with a client connected makes the AP change channel and
-// the phone loses the page.
 static constexpr uint16_t MAX_SCAN_RECORDS = 20;
 static char scanResults[MAX_SCAN_RECORDS * 33 + 1];
 
@@ -142,7 +120,6 @@ static void scanNetworks()
         return;
     }
 
-    // One SSID per line, without hidden networks or repeated names.
     for (uint16_t i = 0; i < number; i++) {
         const char *ssid = (const char *)records[i].ssid;
         bool duplicated = strlen(ssid) == 0;
@@ -164,22 +141,13 @@ static esp_err_t scanGetHandler(httpd_req_t *req)
     return httpd_resp_sendstr(req, scanResults);
 }
 
-/* ============================================================
-   CAPTIVE PORTAL: any other URL -> main page
-   ============================================================ */
-
 static esp_err_t notFoundHandler(httpd_req_t *req, httpd_err_code_t)
 {
     httpd_resp_set_status(req, "302 Found");
     httpd_resp_set_hdr(req, "Location", redirectUrl);
-    // iOS needs some content in the response to detect the portal.
     httpd_resp_sendstr(req, "Redirigiendo al portal de configuracion");
     return ESP_OK;
 }
-
-/* ============================================================
-   POST /connect
-   ============================================================ */
 
 static const char *SAVED_PAGE =
     "<!DOCTYPE html><html lang=\"es\"><head><meta charset=\"UTF-8\">"
@@ -189,7 +157,6 @@ static const char *SAVED_PAGE =
     "<p>El ESP32 se reiniciara e intentara conectarse.</p>"
     "</body></html>";
 
-// Reads the whole request body into a new null-terminated buffer (free() it).
 static char *receiveBody(httpd_req_t *req)
 {
     char *body = (char *)calloc(1, req->content_len + 1);
@@ -241,32 +208,23 @@ static esp_err_t connectPostHandler(httpd_req_t *req)
 
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     httpd_resp_sendstr(req, SAVED_PAGE);
-    // Give the page time to reach the phone, then boot with the new network.
     vTaskDelay(pdMS_TO_TICKS(1000));
     esp_restart();
     return ESP_OK;
 }
 
-/* ============================================================
-   HTTP SERVER
-   ============================================================ */
 
 void WebPortal::start(const char *portalUrl)
 {
     redirectUrl = portalUrl;
-    Storage::init(); // index.html and the credentials live there
+    Storage::init();
     scanNetworks();
-
-    // The connectivity checks of the phone produce many invalid requests;
-    // do not fill the log with them.
     esp_log_level_set("httpd_uri", ESP_LOG_ERROR);
     esp_log_level_set("httpd_txrx", ESP_LOG_ERROR);
     esp_log_level_set("httpd_parse", ESP_LOG_ERROR);
 
     httpd_handle_t server = NULL;
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-    // Leave a free socket for the captive portal DNS and recycle old
-    // connections when the phone opens many at once.
     config.max_open_sockets = 6;
     config.lru_purge_enable = true;
     ESP_ERROR_CHECK(httpd_start(&server, &config));

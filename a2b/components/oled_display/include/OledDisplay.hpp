@@ -7,41 +7,23 @@
 #include "hardware/CharacterView.hpp"
 
 namespace a2b {
-
-// SSD1306 OLED over I2C (128x64 or 128x32). Shows one source character and
-// the Braille cells it produces, e.g. "H = (cell)(cell)", drawn as raised
-// (filled) and flat (outlined) dots.
-// Only one instance is supported (the panel state lives in OledDisplay.cpp).
 class OledDisplay final : public CharacterView {
 public:
     struct Config {
         int sdaGpio;
         int sclGpio;
-        int resetGpio; // -1 if the module has no reset pin
+        int resetGpio;
         int width;
-        int height;    // 64 or 32
+        int height;
         bool flip;
     };
 
     explicit OledDisplay(const Config& config);
 
-    // Sets up the I2C bus. Returns false if the panel does not answer; it is
-    // probed again before every frame, so it can be connected later.
     bool init();
-
-    // The "position/total" counter is shown only on 64-pixel-high panels.
     void show(const CharacterStep& step) override;
-
-    // Idle screen shown between sentences: "a2b" and up to three short lines
-    // set with setIdleLines() (16 characters fit in a line).
     void clear() override;
-
-    // Lines for the idle screen (e.g. the PC server's address); nullptr or ""
-    // leaves a line empty. Takes effect on the next clear().
     void setIdleLines(const char* line1, const char* line2 = nullptr, const char* line3 = nullptr);
-
-    // Turns the panel off (power saving); the next show() or clear() turns it
-    // back on.
     void sleep() override;
 
 private:

@@ -12,7 +12,6 @@ bool isUtf8Continuation(char byte) {
 
 LineEditor::Event LineEditor::feed(unsigned char byte) {
     if (complete_) {
-        // The previous line has been read: start a new one.
         complete_ = false;
         length_ = 0;
         overflow_ = false;
@@ -21,7 +20,6 @@ LineEditor::Event LineEditor::feed(unsigned char byte) {
     if (consumeEscape(byte))
         return Event::None;
 
-    // CR, LF or CRLF: the LF of a CRLF is not a second (empty) line.
     if (byte == '\n' && lastWasCarriageReturn_) {
         lastWasCarriageReturn_ = false;
         return Event::None;
@@ -61,9 +59,6 @@ void LineEditor::reset() {
     buffer_[0] = '\0';
 }
 
-// ESC [ ... final  (CSI, e.g. arrows "ESC [ A", Supr "ESC [ 3 ~")
-// ESC O final      (SS3, e.g. F1 or arrows in some terminals)
-// ESC x            (any other two-byte sequence)
 bool LineEditor::consumeEscape(unsigned char byte) {
     switch (escape_) {
     case Escape::None:

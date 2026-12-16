@@ -23,8 +23,6 @@ void initNvs() {
     ESP_ERROR_CHECK(ret);
 }
 
-// Shared by the station and the access point, so it is done here, once,
-// before either of them starts.
 void initNetworkStack() {
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
@@ -38,8 +36,6 @@ namespace Network {
 bool connectOrConfigure() {
     initNvs();
     initNetworkStack();
-
-    // Static: its event handlers keep a pointer to it for the whole runtime.
     static WifiSta wifiSta(CONFIG_ESP_MAXIMUM_RETRY);
     wifiSta.init();
 

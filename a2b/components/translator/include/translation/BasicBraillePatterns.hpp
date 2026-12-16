@@ -96,8 +96,6 @@ constexpr SpanishLetterPattern kSpanishLetterPatterns[] = {
     {U'ü', U'Ü', dots(1, 2, 5, 6)},
     {U'ñ', U'Ñ', dots(1, 2, 4, 5, 6)}
 };
-
-} // namespace detail
-} // namespace a2b
-
+}
+}
 #endif

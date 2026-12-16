@@ -18,40 +18,29 @@ PcLink::TextHandler s_onText = nullptr;
 std::size_t s_maxTextBytes = 0;
 const char* s_fallbackUri = nullptr;
 
-// The client is created and destroyed by supervisorTask (it is recreated
-// whenever the server has to be looked up again); the mutex protects it from
-// sendStatus(), which runs in another task.
 esp_websocket_client_handle_t s_client = nullptr;
 SemaphoreHandle_t s_clientMutex = nullptr;
 EventGroupHandle_t s_events = nullptr;
 constexpr EventBits_t kConnected = BIT0;
 constexpr EventBits_t kDisconnected = BIT1;
-// The server closed the connection cleanly (e.g. it was restarted): the
-// client stops and does not reconnect by itself.
 constexpr EventBits_t kClosed = BIT2;
-// Time the client may spend (re)connecting before the server is looked up
-// again by mDNS (its IP may have changed).
 constexpr TickType_t kReconnectWindow = pdMS_TO_TICKS(20000);
-// Shorter when trying the fallback URI because mDNS found nothing: the server
-// is probably starting, so it is better to look it up again soon.
 constexpr TickType_t kFallbackWindow = pdMS_TO_TICKS(8000);
 
 SemaphoreHandle_t s_addressMutex = nullptr;
 char s_address[32] = "";
 std::atomic<unsigned> s_addressVersion{0};
 
-// Reassembly buffer: a text may arrive split in several events (frames
-// bigger than the client buffer, or fragmented messages).
 char* s_message = nullptr;
 std::size_t s_messageLength = 0;
 bool s_receiving = false;
 bool s_overflow = false;
 
 void handleData(const esp_websocket_event_data_t* data) {
-    const bool firstFrame = data->op_code == 0x01;   // text
-    const bool continuation = data->op_code == 0x00; // continuation frame
+    const bool firstFrame = data->op_code == 0x01;
+    const bool continuation = data->op_code == 0x00;
     if (!firstFrame && !(continuation && s_receiving))
-        return; // binary, ping, pong, close...
+        return;
 
     if (firstFrame && data->payload_offset == 0) {
         s_receiving = true;
@@ -118,7 +107,6 @@ void publishAddress(const char* address) {
     ++s_addressVersion;
 }
 
-// "ws://192.168.1.37:8000/ws" -> "192.168.1.37:8000"
 void addressFromUri(const char* uri, char* address, std::size_t size) {
     const char* start = std::strstr(uri, "://");
     start = start != nullptr ? start + 3 : uri;
@@ -134,8 +122,6 @@ esp_websocket_client_handle_t createClient(const char* uri) {
     config.uri = uri;
     config.reconnect_timeout_ms = 5000;
     config.network_timeout_ms = 5000;
-    // Detect a dead server quickly (by default it takes 120 s): a ping every
-    // 5 s and the connection is dropped if no pong arrives within 12 s.
     config.ping_interval_sec = 5;
     config.pingpong_timeout_sec = 12;
     config.keep_alive_enable = true;
@@ -174,9 +160,6 @@ void supervisorTask(void*) {
             vTaskDelay(pdMS_TO_TICKS(5000));
             continue;
         }
-
-        // While the client manages to (re)connect within the window, keep it.
-        // If the server closed the connection, look it up again right away.
         TickType_t window = found ? kReconnectWindow : kFallbackWindow;
         while (xEventGroupWaitBits(s_events, kConnected | kClosed, pdFALSE, pdFALSE, window) & kConnected) {
             window = kReconnectWindow;
@@ -237,5 +220,4 @@ unsigned serverAddress(char* address, std::size_t size) {
     xSemaphoreGive(s_addressMutex);
     return version;
 }
-
 }

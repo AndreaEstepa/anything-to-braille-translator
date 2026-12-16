@@ -25,7 +25,7 @@ bool findSpanishLetterPattern(char32_t codePoint, std::uint8_t& pattern, bool& u
     return false;
 }
 
-} // namespace
+}
 
 TranslationResult BasicBrailleTranslator::translate(
     const char32_t* input,
@@ -68,11 +68,9 @@ TranslationResult BasicBrailleTranslator::translate(
                 cellCount = 1;
             }
         } else if (codePoint == U'\n' && inputOffset > 0 && input[inputOffset - 1] == U'\r') {
-            // CRLF counts as a single line break (the CR already produced it).
             inNumber = false;
             continue;
         } else if (codePoint == U'\r' || codePoint == U'\n') {
-            // Line break (e.g. between OCR lines): shown as an empty cell.
             inNumber = false;
             cells[0] = 0;
             cellCount = 1;
@@ -113,5 +111,4 @@ TranslationResult BasicBrailleTranslator::translate(
 
     return {TranslationStatus::Success, inputLength, outputOffset, inputLength, skipped};
 }
-
-} // namespace a2b
+}

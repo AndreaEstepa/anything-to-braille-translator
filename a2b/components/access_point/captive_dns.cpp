@@ -28,15 +28,11 @@ static void writeU16(uint8_t *data, uint16_t value)
     data[1] = (uint8_t)(value & 0xFF);
 }
 
-// Turns the query in packet into its response, in place. The buffer must
-// have room for ANSWER_SIZE extra bytes. Returns 0 if it must be ignored.
 static size_t buildResponse(uint8_t *packet, size_t length)
 {
     if (length < HEADER_SIZE || (packet[2] & 0x80) != 0 || readU16(packet + 4) == 0) {
         return 0;
     }
-
-    // Skip the name of the first question.
     size_t offset = HEADER_SIZE;
     while (offset < length && packet[offset] != 0) {
         if ((packet[offset] & 0xC0) != 0) {
@@ -52,19 +48,19 @@ static size_t buildResponse(uint8_t *packet, size_t length)
     const bool answerA = readU16(packet + offset) == TYPE_A;
     size_t responseLength = offset + 4;
 
-    packet[2] = (uint8_t)((packet[2] & 0x79) | 0x84);  // response, authoritative, keep RD
-    packet[3] = 0x80;                                  // recursion available, no error
-    writeU16(packet + 4, 1);                           // one question
+    packet[2] = (uint8_t)((packet[2] & 0x79) | 0x84);
+    packet[3] = 0x80;
+    writeU16(packet + 4, 1);
     writeU16(packet + 6, answerA ? 1 : 0);
     writeU16(packet + 8, 0);
     writeU16(packet + 10, 0);
 
     if (answerA) {
         uint8_t *answer = packet + responseLength;
-        writeU16(answer, 0xC00C);        // pointer to the question name
+        writeU16(answer, 0xC00C);
         writeU16(answer + 2, TYPE_A);
-        writeU16(answer + 4, 1);         // class IN
-        writeU16(answer + 6, 0);         // TTL = 60 s
+        writeU16(answer + 4, 1);
+        writeU16(answer + 6, 0);
         writeU16(answer + 8, 60);
         writeU16(answer + 10, 4);
         memcpy(answer + 12, &apAddress, 4);
